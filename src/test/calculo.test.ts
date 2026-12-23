@@ -7,7 +7,7 @@ import type { Carga, Perfil, Regulacion } from '@/plan/tipos';
 const HOY = '2026-12-23';
 const perfil = (o: Partial<Omit<Perfil, 'regulacion'>> & { regulacion?: Partial<Regulacion> } = {}): Perfil => ({
   objetivo: 'musculo', sexo: 'hombre', nacimiento: '1990-06-15', alturaCm: 178, pesoKg: 75, presupuestoSemana: 40,
-  excluidos: [], minutosCocina: 20, diasTaper: [], avisoSalud: false, ...o, regulacion: { ...REGULACION, ...o.regulacion },
+  excluidos: [], alergenos: [], minutosCocina: 20, diasTaper: [], avisoSalud: false, ...o, regulacion: { ...REGULACION, ...o.regulacion },
 });
 const correr = (km: number, tipo: 'suave' | 'duro' | 'larga' = 'suave', kcalReloj?: number): Carga => ({ running: { km, tipo, kcalReloj }, fuerza: null });
 const fuerza = (minutos: number, intensidad: 'suave' | 'media' | 'dura' = 'media'): Carga => ({ running: null, fuerza: { minutos, intensidad } });

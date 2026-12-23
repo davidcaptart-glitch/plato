@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalizarPlan, REGULACION } from '@/plan/calculo';
-import type { Perfil } from '@/plan/tipos';
-import { crearEnergia, leerEntrenos, leerGarmin, minutosDeSeries, proponer, responder } from '@/suite/entrenos';
+import type { Perfil, Plan } from '@/plan/tipos';
+import { choques, crearSemana, evitaPierna, fijarDia, leerEntrenos, leerGarmin, minutosDeSeries, proponer, responder, type Entreno } from '@/suite/entrenos';
 
 const HOY = '2026-12-23'; // miércoles
 const planDe = (perfil: Partial<Perfil> = {}, resto = {}) => normalizarPlan({
@@ -97,17 +97,61 @@ describe('CSV de Garmin', () => {
   });
 });
 
-describe('aviso de déficit para Dominada', () => {
-  const de = (p: Partial<Perfil>, resto = {}) => { const plan = planDe(p, resto); return crearEnergia(plan, [], HOY, 'g', '0.4.0')!; };
-  it('solo dice sí o no, sin peso ni calorías', () => {
-    const e = de({});
-    expect(e.datos).toHaveLength(14);
-    expect(e.datos.every((d) => d.deficit)).toBe(true);
-    expect(Object.keys(e.datos[0])).toEqual(['fecha', 'deficit']);
+describe('cambios que van y vienen', () => {
+  const f = '2026-12-24';
+  const con = (minutos: number) => dominada({ ...sesion, fecha: f, estado: 'planificada', minutos });
+  const usar = (p: Plan, es: Entreno[]) => responder(p, proponer(p, es, HOY), true);
+  it('si un entreno cambia y luego vuelve a como estaba, se propone otra vez', () => {
+    const p = usar(usar(planDe(), con(70)), con(90));
+    expect(p.dias[f].fuerza?.minutos).toBe(90);
+    expect(proponer(p, con(90), HOY)).toEqual([]);
+    expect(usar(p, con(70)).dias[f].fuerza?.minutos).toBe(70);
+  });
+  it('una segunda sesión del mismo día se suma aunque llegue después', () => {
+    const una = { ...sesion, fecha: HOY, minutos: 30 };
+    const p = usar(planDe(), dominada(una));
+    expect(usar(p, dominada(una, { ...una, minutos: 25 })).dias[HOY].fuerza?.minutos).toBe(55);
+  });
+  it('lo que cambias a mano manda hasta que la app diga otra cosa', () => {
+    const p = fijarDia(usar(planDe(), con(70)), f, { running: null, fuerza: null }, con(70));
+    expect(proponer(p, con(70), HOY)).toEqual([]);
+    expect(proponer(p, con(80), HOY)).toHaveLength(1);
+    const tipo = fijarDia(p, f, null, con(70));
+    expect(tipo.dias[f]).toBeUndefined();
+    expect(proponer(tipo, con(70), HOY)).toEqual([]);
+  });
+});
+
+describe('semana común para Dominada y Zancada', () => {
+  // Semana tipo de estas pruebas: martes duro de 8 km y jueves fuerza.
+  const de = (p: Partial<Perfil>, resto = {}, es = dominada()) => crearSemana(planDe(p, resto), es, [], HOY, 'g', '0.5.0')!;
+  it('va de ayer a dos semanas, con cuatro datos y sin peso ni calorías', () => {
+    const s = de({});
+    expect([s.desde, s.hasta, s.datos.length]).toEqual(['2026-12-22', '2027-01-05', 15]);
+    expect(Object.keys(s.datos[0])).toEqual(['fecha', 'deficit', 'carrera', 'evita_pierna', 'pierna_dura']);
+    expect(s.datos.every((d) => d.deficit)).toBe(true);
   });
   it('no hay déficit al mantener, con aviso de salud ni al ajustar el gasto real', () => {
-    expect(de({ objetivo: 'musculo' }).datos.some((d) => d.deficit)).toBe(false);
-    expect(de({ avisoSalud: true }).datos.some((d) => d.deficit)).toBe(false);
-    expect(de({ objetivo: 'mantener' }, { ajustes: [{ fecha: '2026-12-01', kcal: -150, aceptado: true, motivo: '' }] }).datos.some((d) => d.deficit)).toBe(false);
+    const hay = (s: ReturnType<typeof de>) => s.datos.some((d) => d.deficit);
+    expect(hay(de({ objetivo: 'musculo' }))).toBe(false);
+    expect(hay(de({ avisoSalud: true }))).toBe(false);
+    expect(hay(de({ objetivo: 'mantener' }, { ajustes: [{ fecha: '2026-12-01', kcal: -150, aceptado: true, motivo: '' }] }))).toBe(false);
+  });
+  it('evita pierna el día de la carrera dura y el anterior', () => {
+    const plan = planDe();
+    expect(['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30'].map((d) => evitaPierna(plan, d))).toEqual([false, true, true, false]);
+  });
+  it('cuenta a Zancada la pierna dura hecha, no la prevista', () => {
+    const es = dominada({ ...sesion, fecha: '2026-12-22', piernaDura: true }, { ...sesion, fecha: '2026-12-24', estado: 'planificada', piernaDura: true });
+    expect(de({}, {}, es).datos.filter((d) => d.pierna_dura).map((d) => d.fecha)).toEqual(['2026-12-22']);
+  });
+  it('ve los choques de los próximos siete días', () => {
+    const prev = (fecha: string, grupos = ['pierna']) => ({ ...sesion, fecha, estado: 'planificada', grupos });
+    const es = dominada(prev('2026-12-24'), prev('2026-12-28'), prev('2026-12-29', ['espalda']), prev('2027-01-04'));
+    expect(choques(planDe(), es, HOY)).toEqual([{ fecha: '2026-12-28', carrera: '2026-12-29', tipo: 'dura' }]);
+  });
+  it('un descanso previsto en Dominada quita la fuerza de ese día', () => {
+    const [p] = proponer(planDe(), dominada({ fecha: '2026-12-24', tipo: 'descanso', estado: 'planificada' }), HOY);
+    expect(p.despues).toEqual({ running: null, fuerza: null });
   });
 });

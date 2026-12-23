@@ -6,6 +6,7 @@ import type { MealEntry, MealView } from '@/hooks/data';
 import { useLocalState } from '@/lib/useLocalState';
 import { formatPrice } from '@/lib/currency';
 import { mealLabel, useI18n } from '@/lib/i18n';
+import { cifra } from '@/lib/nutrition';
 import { cn } from '@/lib/utils';
 import { FoodRow } from './FoodRow';
 import { MACRO_COLORS, NeutralPill } from './MacroPills';
@@ -100,10 +101,10 @@ export const MealSection = memo(function MealSection({ day, meal, onAdd, onEdit,
                 ))}
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-gray-100 pt-2.5 text-xs text-muted-foreground tabular-nums">
-                <Dot color={MACRO_COLORS.protein} label={t('macro.protein')} value={n.protein} />
-                <Dot color={MACRO_COLORS.carbs} label={t('macro.carbs')} value={n.carbs} />
-                <Dot color={MACRO_COLORS.fat} label={t('macro.fat')} value={n.fat} />
-                <Dot color={MACRO_COLORS.fiber} label={t('macro.fiber')} value={n.fiber} />
+                <Dot color={MACRO_COLORS.protein} label={t('macro.protein')} value={cifra(n, 'protein')} />
+                <Dot color={MACRO_COLORS.carbs} label={t('macro.carbs')} value={cifra(n, 'carbs')} />
+                <Dot color={MACRO_COLORS.fat} label={t('macro.fat')} value={cifra(n, 'fat')} />
+                <Dot color={MACRO_COLORS.fiber} label={t('macro.fiber')} value={cifra(n, 'fiber')} />
               </div>
             </>
           ) : (
@@ -119,11 +120,11 @@ export const MealSection = memo(function MealSection({ day, meal, onAdd, onEdit,
   );
 });
 
-function Dot({ color, label, value }: { color: string; label: string; value: number }) {
+function Dot({ color, label, value }: { color: string; label: string; value: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <span className="h-2 w-2 rounded-full" style={{ background: color }} />
-      {label} <span className="font-medium text-gray-700">{Math.round(value)}g</span>
+      {label} <span className="font-medium text-gray-700">{value}g</span>
     </span>
   );
 }

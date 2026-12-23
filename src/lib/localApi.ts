@@ -3,7 +3,7 @@ import { normalizarPlan } from '@/plan/calculo';
 import type { Plan } from '@/plan/tipos';
 import type { Entry, FoodItem, Meal, WeightLog } from '@/data/types';
 import { vaciarBuzon } from '@/suite/buzon';
-import { ENERGIA } from '@/suite/entrenos';
+import { ENERGIA, SEMANA } from '@/suite/entrenos';
 import { MENU, ORDEN } from '@/suite/taper';
 import { todayKey } from './dates';
 
@@ -120,8 +120,8 @@ export async function borrarTodo() {
   const vacio = emptyDataset();
   await persist(vacio);
   state = vacio;
-  // También lo enviado a Táper, su respuesta y el aviso a Dominada. Si el buzón falla, los datos propios ya están borrados.
-  await vaciarBuzon([ORDEN, MENU, ENERGIA]).catch(() => {});
+  // También lo enviado a Táper, su respuesta y la semana para Dominada y Zancada. Si el buzón falla, los datos propios ya están borrados.
+  await vaciarBuzon([ORDEN, MENU, SEMANA, ENERGIA]).catch(() => {});
 }
 
 function decode(raw: string) {
@@ -269,6 +269,12 @@ export async function localFetchApi<T = unknown>(method: string, path: string, b
   if (method === 'GET' && pathname === '/weights') {
     const limit = Math.min(1000, Math.max(1, Number(url.searchParams.get('limit')) || 90));
     return [...state.weights].sort((a, b) => b.date - a.date).slice(0, limit) as T;
+  }
+  if (method === 'POST' && pathname === '/weights/borrar') {
+    const ids = new Set((body as { ids?: string[] })?.ids);
+    state.weights = state.weights.filter((w) => !ids.has(w.id));
+    await save();
+    return { ok: true } as T;
   }
   const weightMatch = pathname.match(/^\/weights\/([^/]+)$/);
   if (method === 'PUT' && weightMatch) {

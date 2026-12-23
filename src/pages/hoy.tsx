@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
-import { NotebookPen } from 'lucide-react';
+import { MessageCircleQuestion, NotebookPen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CargaDialog, textoCarga } from '@/components/plan/CargaDialog';
 import { AvisoAjuste } from '@/components/plan/AjusteSemanal';
+import { AguaDia } from '@/components/plan/Agua';
+import { AvisoCintura } from '@/components/plan/AvisoCintura';
 import { SensacionesDia } from '@/components/plan/Sensaciones';
 import { RepetirAyer } from '@/components/diary/RepetirAyer';
 import { Tarjeta } from '@/components/plan/campos';
@@ -12,11 +14,11 @@ import { TarjetaEntrenos } from '@/components/plan/TarjetaEntrenos';
 import { TarjetaTaper } from '@/components/plan/TarjetaTaper';
 import { ResumenDia } from '@/components/plan/ResumenDia';
 import { useDay, useRange } from '@/hooks/data';
-import { guardarPlan, semanaDe, useHoy, useObjetivos, usePlan } from '@/hooks/plan';
+import { cambiarDia } from '@/hooks/entrenos';
+import { semanaDe, useHoy, useObjetivos, usePlan } from '@/hooks/plan';
 import { setSelectedDay } from '@/hooks/useSelectedDay';
 import { formatPrice } from '@/lib/currency';
 import { dayNoon, daysBetween, type DayKey } from '@/lib/dates';
-import { background } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { cargaDe, type Paso } from '@/plan/calculo';
 
@@ -66,14 +68,19 @@ export default function HoyPage() {
       <TarjetaEntrenos />
 
       <Tarjeta>
-        <ResumenDia objetivo={o} comido={view.nutrition} />
+        <ResumenDia objetivo={o} dia={view} />
         <Button asChild className="mt-4 h-12 w-full text-base">
           <Link href="/diary" onClick={() => setSelectedDay(hoy)}><NotebookPen /> Registrar comida</Link>
+        </Button>
+        <Button asChild variant="outline" className="mt-2 h-12 w-full text-base">
+          <Link href="/preguntar"><MessageCircleQuestion /> Pregunta a Plato</Link>
         </Button>
         {view.nutrition.calories === 0 && <RepetirAyer dia={hoy} className="mt-2 h-12 w-full text-base" />}
       </Tarjeta>
 
+      <AguaDia dia={hoy} />
       <SensacionesDia dia={hoy} />
+      <AvisoCintura hoy={hoy} />
 
       <Tarjeta titulo="Por qué estos números">
         <dl className="divide-y divide-gray-100">
@@ -153,11 +160,8 @@ export default function HoyPage() {
           titulo={fechaLarga(editando)}
           descripcion="Solo cambia este día. Tu semana tipo sigue igual."
           carga={cargaDe(plan, editando)}
-          onGuardar={(c) => background(guardarPlan({ ...plan, dias: { ...plan.dias, [editando]: c } }))}
-          onRestaurar={plan.dias[editando] ? () => {
-            const { [editando]: _, ...dias } = plan.dias;
-            background(guardarPlan({ ...plan, dias }));
-          } : undefined}
+          onGuardar={(c) => cambiarDia(editando, c)}
+          onRestaurar={plan.dias[editando] ? () => cambiarDia(editando, null) : undefined}
           onCerrar={() => setEditando(null)}
         />
       )}

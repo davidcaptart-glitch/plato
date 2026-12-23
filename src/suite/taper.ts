@@ -1,10 +1,11 @@
 /*
  * Plato ↔ Táper: la orden que sale, el menú que vuelve, si cumple y cómo se renegocia.
  * Funciones puras: sin pantalla, sin almacenamiento y sin reloj.
- * En la orden no viajan ni el peso ni nada de salud: solo lo que hay que cocinar.
+ * En la orden no viajan ni el peso ni el motivo de nada: solo lo que hay que cocinar y lo que no puede llevar.
  */
 import { sumarDias } from '@/plan/ajuste';
 import { cargaDe, diaSemana, esFecha, objetivoDe, type ObjetivoDia, type TipoDia } from '@/plan/calculo';
+import { ALERGENOS } from '@/data/alergenos';
 import type { Perfil, Plan } from '@/plan/tipos';
 import type { Sobre } from './buzon';
 
@@ -98,6 +99,8 @@ function comidaOrden(o: ObjetivoDia, momento: 'comida' | 'cena', taper: boolean,
   };
 }
 
+const sinRepetir = (l: string[]) => [...new Map(l.map((x) => [x.toLowerCase(), x])).values()];
+
 export function crearOrden(
   plan: Plan, perfil: Perfil, pesajes: ReadonlyArray<{ weight: number; date: number }>, hoy: string, generado: string, version: string,
 ): Orden {
@@ -120,7 +123,8 @@ export function crearOrden(
       ronda: 1,
       dias,
       presupuesto: { semana_eur: semana },
-      excluidos: [...perfil.excluidos],
+      // Táper compara cada palabra con el nombre y con los alérgenos de sus ingredientes: basta con nombrarlos.
+      excluidos: sinRepetir([...perfil.alergenos.map((a) => ALERGENOS[a].toLowerCase()), ...perfil.excluidos]),
       cocina: { minutos_dia: perfil.minutosCocina },
       tapers_fuera: fechas.filter((f) => perfil.diasTaper.includes(diaSemana(f))),
       prioridad: ['proteina', 'kcal', 'coste'],

@@ -1,4 +1,4 @@
-import { del, get, put } from '@/lib/api';
+import { del, get, post, put } from '@/lib/api';
 import { mutate, setLiveWhere } from '@/lib/liveStore';
 import { newId, num } from '@/lib/nutrition';
 import type { WeightLog } from './types';
@@ -25,5 +25,23 @@ export function deleteWeight(uid: string, id: string) {
     [],
     () => setLiveWhere<WeightLog[]>(isWeightKey(uid), (list) => list.filter((l) => l.id !== id)),
     () => del(`/weights/${encodeURIComponent(id)}`),
+  );
+}
+
+/** Añade muchos pesajes de una vez. */
+export function addWeights(uid: string, nuevos: WeightLog[]) {
+  return mutate(
+    [],
+    () => setLiveWhere<WeightLog[]>(isWeightKey(uid), (list) => [...list, ...nuevos].sort((a, b) => b.date - a.date)),
+    () => post('/import', { weights: nuevos }),
+  );
+}
+
+export function deleteWeights(uid: string, ids: string[]) {
+  const fuera = new Set(ids);
+  return mutate(
+    [],
+    () => setLiveWhere<WeightLog[]>(isWeightKey(uid), (list) => list.filter((l) => !fuera.has(l.id))),
+    () => post('/weights/borrar', { ids }),
   );
 }

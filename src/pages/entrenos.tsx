@@ -1,17 +1,19 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { ArrowLeft, FileUp } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, FileUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { Tarjeta } from '@/components/plan/campos';
 import { textoCarga } from '@/components/plan/CargaDialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { recibirSobre, usePropuestas } from '@/hooks/entrenos';
-import { cambiarPlan, useHoy, usePlan } from '@/hooks/plan';
+import { recibirSobre, useCoordinacion, type Coordinacion } from '@/hooks/entrenos';
+import { cambiarPlan, useHoy, useObjetivos, usePlan } from '@/hooks/plan';
+import { enviarOrden, useTaper } from '@/hooks/suite';
 import { dayNoon, relativeDayLabel, type DayKey } from '@/lib/dates';
 import { reportError } from '@/lib/notify';
 import { sumarDias } from '@/plan/ajuste';
-import type { Carga } from '@/plan/tipos';
+import { cargaDe } from '@/plan/calculo';
+import type { Carga, Plan } from '@/plan/tipos';
 import type { Sobre } from '@/suite/buzon';
 import { ATRAS, leerEntrenos, leerGarmin, responder, type Entreno, type Origen, type Propuesta } from '@/suite/entrenos';
 
@@ -30,7 +32,8 @@ export default function EntrenosPage() {
   const hoy = useHoy();
   const { plan } = usePlan();
   const [garmin, setGarmin] = useState<Entreno[]>([]);
-  const propuestas = usePropuestas(garmin);
+  const c = useCoordinacion(garmin);
+  const propuestas = c?.propuestas;
   const [aviso, setAviso] = useState('');
   const input = useRef<HTMLInputElement>(null);
 
@@ -96,7 +99,7 @@ export default function EntrenosPage() {
         <p className="text-muted-foreground">Lo que entrenas de verdad, para que tus calorías lo tengan en cuenta.</p>
       </header>
 
-      {!propuestas ? <Skeleton className="h-40 rounded-2xl bg-white/80" /> : propuestas.length === 0 ? (
+      {!plan || !c || !propuestas ? <Skeleton className="h-40 rounded-2xl bg-white/80" /> : propuestas.length === 0 ? (
         <Tarjeta><p className="text-sm">Nada por revisar. Tu plan coincide con lo que ha llegado.</p></Tarjeta>
       ) : (
         <Tarjeta titulo={plural(propuestas.length, 'día no coincide', 'días no coinciden')}>
@@ -117,6 +120,9 @@ export default function EntrenosPage() {
         </Tarjeta>
       )}
 
+      {plan && c && <SemanaComun plan={plan} c={c} hoy={hoy} />}
+      <MenuAlDia />
+
       <Tarjeta titulo="Traer de Garmin">
         <ol className="list-decimal space-y-1 pl-5 text-sm">
           <li>Entra en Garmin Connect desde el navegador, no desde la app.</li>
@@ -130,9 +136,69 @@ export default function EntrenosPage() {
       </Tarjeta>
 
       <Tarjeta titulo="Dominada y Zancada">
-        <p className="text-sm">Plato ya sabe leer sus entrenos. Aparecerán aquí cuando esas apps empiecen a enviarlos, y nada cambia sin tu permiso.</p>
-        <p className="mt-2 text-sm text-muted-foreground">Plato les deja un solo dato: qué días comes menos de lo que gastas. Ni tu peso ni tus calorías. Si usas otro móvil, abre su archivo con el botón de arriba.</p>
+        <p className="text-sm">{c?.llegan.length ? `Recibo tus entrenos de ${c.llegan.map((o) => APP[o]).join(' y ')}.` : 'Aún no ha llegado nada. Abre Dominada o Zancada en este navegador y vuelve aquí.'}</p>
+        <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3">
+          <input type="checkbox" className="h-5 w-5 flex-none accent-primary" checked={plan?.entrenosSolos ?? false} onChange={(e) => { const si = e.target.checked; cambiarPlan((p) => ({ ...p, entrenosSolos: si })); }} />
+          <span className="text-sm">Cambiar mi plan sin preguntarme cuando me envíen algo</span>
+        </label>
+        <p className="mt-2 text-sm text-muted-foreground">Plato les devuelve cuatro datos de cada día: qué carrera hay, si conviene evitar la pierna, si entrenaste pierna fuerte y si comes menos de lo que gastas. Ni tu peso ni tus calorías.</p>
+        <p className="mt-2 text-sm text-muted-foreground">En otro móvil, o en iPhone con las apps instaladas, descarga allí el archivo para Plato y ábrelo con el botón de arriba.</p>
       </Tarjeta>
     </div>
+  );
+}
+
+const CARRERA = { no: 'carrera', suave: 'carrera', dura: 'carrera dura', larga: 'tirada larga' };
+
+/** Los próximos siete días con carrera, fuerza y calorías, y los choques entre las dos apps. */
+function SemanaComun({ plan, c, hoy }: { plan: Plan; c: Coordinacion; hoy: DayKey }) {
+  const dias = useMemo(() => Array.from({ length: 7 }, (_, i) => sumarDias(hoy, i)), [hoy]);
+  const objetivos = useObjetivos(dias);
+  const choque = new Map(c.choques.map((x) => [x.fecha, x]));
+  return (
+    <Tarjeta titulo="Próximos siete días">
+      <ul className="divide-y divide-gray-100">
+        {dias.map((d) => {
+          const x = choque.get(d);
+          return (
+            <li key={d} className="py-2">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-medium">{nombreDia(d, hoy)}</span>
+                <span className="flex-none text-sm tabular-nums text-muted-foreground">{objetivos?.get(d)?.kcal} kcal</span>
+              </div>
+              <p className="text-sm">{textoCarga(cargaDe(plan, d))}{c.pierna.has(d) && cargaDe(plan, d).fuerza ? ', con pierna' : ''}</p>
+              {x && (
+                <p className="mt-1 flex gap-2 text-sm">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-amber-600" aria-hidden="true" />
+                  <span>Pierna {x.carrera === d ? 'el mismo día que' : 'el día antes de'} una {CARRERA[x.tipo]}. Ese día, Dominada te ofrecerá dejarla para otro.</span>
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Tarjeta>
+  );
+}
+
+/** Si los entrenos han cambiado los objetivos, el menú que hay en Táper ya no vale. */
+function MenuAlDia() {
+  const { estado, nueva } = useTaper();
+  if (!estado?.orden || estado.caducada || estado.alDia) return null;
+  const actualizar = async () => {
+    const orden = nueva();
+    if (!orden) return;
+    try {
+      await enviarOrden(orden);
+      toast.success('Orden enviada. Acéptala en Táper');
+    } catch (e) {
+      reportError(e, 'No se ha podido enviar la orden');
+    }
+  };
+  return (
+    <Tarjeta titulo="Tu menú de Táper">
+      <p className="text-sm">Tus objetivos han cambiado desde que lo pediste. Pide uno nuevo con tus entrenos de ahora.</p>
+      <Button className="mt-3 h-12 w-full text-base" onClick={() => void actualizar()}>Actualizar el menú</Button>
+    </Tarjeta>
   );
 }

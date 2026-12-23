@@ -128,7 +128,7 @@ export function PreviousMealsDialog({
                         {meal.entries.map((e) => e.item.name).join(', ')}
                       </div>
                       <div className="mt-2 flex items-center justify-between gap-2">
-                        <MacroPills calories={nutrition.calories} protein={nutrition.protein} carbs={nutrition.carbs} fat={nutrition.fat} size="sm" />
+                        <MacroPills n={nutrition} size="sm" />
                         <span className="whitespace-nowrap text-sm text-muted-foreground tabular-nums">
                           {formatPrice(cost, meal.entries[0].item.currency)}
                         </span>

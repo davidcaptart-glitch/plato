@@ -1,6 +1,7 @@
-import { NUTRIENT_KEYS, emptyTotals, num } from '@/lib/nutrition';
+import { NUTRIENT_KEYS, leerNutrientes, num } from '@/lib/nutrition';
 import { getDefaultCurrency } from '@/lib/currency';
-import type { FoodItem, NutritionalInfo } from './types';
+import { alergenosDeOff } from './alergenos';
+import type { FoodItem } from './types';
 
 // Open Food Facts – free product database. Only the fields we need are
 // requested to keep responses small.
@@ -8,6 +9,7 @@ import type { FoodItem, NutritionalInfo } from './types';
 const BASE_FIELDS = [
   'code', 'product_name', 'product_name_es', 'product_name_en', 'generic_name', 'brands',
   'quantity', 'product_quantity', 'serving_quantity', 'nutriments',
+  'allergens_tags', 'traces_tags', 'states_tags', 'last_modified_t',
 ];
 
 /** Two-letter language of the browser/locale ("de-CH" → "de"), or '' if unknown. */
@@ -51,22 +53,23 @@ export function parseQuantity(text: string | undefined): number {
   return Math.round(value * (factor[m[2]] ?? 1));
 }
 
-function toFood(p: Record<string, any>): OffProduct | null {
+export function toFood(p: Record<string, any>): OffProduct | null {
   const code = String(p.code ?? '').trim();
   const name = pickProductName(p);
   if (!code || !name) return null;
   const n = p.nutriments ?? {};
-  const kcal = n['energy-kcal_100g'] ?? n['energy-kcal'] ?? (num(n['energy_100g']) ? num(n['energy_100g']) / 4.184 : 0);
-  const info: NutritionalInfo = {
-    ...emptyTotals(),
-    calories: num(kcal),
-    protein: num(n.proteins_100g ?? n.proteins),
-    carbs: num(n.carbohydrates_100g ?? n.carbohydrates),
-    fat: num(n.fat_100g ?? n.fat),
-    fiber: num(n.fiber_100g ?? n.fiber),
-    sugar: num(n.sugars_100g ?? n.sugars),
-    sodium: num(n.sodium_100g ?? n.sodium) * 1000, // g → mg
-  };
+  const sodio = n.sodium_100g ?? n.sodium;
+  const alergenos = alergenosDeOff(p);
+  // Lo que la ficha no trae queda «sin dato»: no es lo mismo que cero.
+  const info = leerNutrientes({
+    calories: n['energy-kcal_100g'] ?? n['energy-kcal'] ?? (num(n.energy_100g) ? num(n.energy_100g) / 4.184 : undefined),
+    protein: n.proteins_100g ?? n.proteins,
+    carbs: n.carbohydrates_100g ?? n.carbohydrates,
+    fat: n.fat_100g ?? n.fat,
+    fiber: n.fiber_100g ?? n.fiber,
+    sugar: n.sugars_100g ?? n.sugars,
+    sodium: sodio === undefined || sodio === null || sodio === '' ? undefined : num(sodio) * 1000, // g → mg
+  });
   for (const key of NUTRIENT_KEYS) info[key] = Math.round(info[key] * 10) / 10;
   return {
     barcode: code,
@@ -78,21 +81,31 @@ function toFood(p: Record<string, any>): OffProduct | null {
     nutritionalInfo: info,
     source: 'api',
     openFoodFactsId: code,
+    origen: { base: 'off', id: code, consultado: Date.now(), ...(num(p.last_modified_t) > 0 ? { revisado: num(p.last_modified_t) * 1000 } : {}) },
+    ...(alergenos ? { alergenos } : {}),
   };
 }
 
 async function getJson(url: string, signal?: AbortSignal) {
   const res = await fetch(url, { signal });
+  // La versión 3 contesta 404 cuando no conoce el código: es una respuesta, no un fallo.
+  if (res.status === 404) {
+    const data = await res.json().catch(() => null);
+    if (data?.result?.id === 'product_not_found') return data;
+  }
   if (!res.ok) throw new Error(`Open Food Facts: HTTP ${res.status}`);
   return res.json();
 }
 
+// Versión fija: desde la 3.5 los nutrientes vienen con otra estructura.
+const API = 'https://world.openfoodfacts.org/api/v3.4';
+
 export async function lookupBarcode(barcode: string, signal?: AbortSignal): Promise<OffProduct | null> {
   const data = await getJson(
-    `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${fields()}`,
+    `${API}/product/${encodeURIComponent(barcode)}.json?fields=${fields()}`,
     signal,
   );
-  return data?.status === 1 && data.product ? toFood({ code: barcode, ...data.product }) : null;
+  return data?.product && data.result?.id !== 'product_not_found' ? toFood({ code: barcode, ...data.product }) : null;
 }
 
 export async function searchProducts(term: string, signal?: AbortSignal): Promise<OffProduct[]> {

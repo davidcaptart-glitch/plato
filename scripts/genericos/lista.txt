@@ -1,0 +1,329 @@
+# nombre | sinónimos | ficha USDA (palabras que debe contener; «F:» = tabla de platos preparados) | grupo | gramos aproximados
+# Una sexta columna opcional explica con qué se han aproximado los valores.
+# Con dos estados: crudo=…; cocido=…  Gramos: u=una unidad, r=una ración, y medidas con nombre (loncha=20). «80/200» = crudo/cocido.
+## Cereales y pan
+Arroz blanco | arroz | crudo=rice, white, medium-grain, raw, unenriched; cocido=rice, white, medium-grain, cooked, unenriched | grano | r=80/200, taza=185/160, cucharada=15/20, plato=80/200
+Arroz integral | | crudo=rice, brown, medium-grain, raw; cocido=rice, brown, medium-grain, cooked | grano | r=80/200, taza=190/195, cucharada=15/20, plato=80/200
+Pasta | macarrones; espaguetis; espagueti; tallarines; fideos; espirales | cruda=pasta, dry, unenriched; cocida=pasta, cooked, unenriched, without added salt | trigo | r=80/200, taza=90/140, plato=80/200
+Pasta integral | macarrones integrales; espaguetis integrales | cruda=pasta, whole-wheat, dry; cocida=pasta, whole-wheat, cooked | trigo | r=80/200, taza=90/140, plato=80/200
+Pasta fresca con huevo | | cruda=pasta, fresh-refrigerated, plain, as purchased; cocida=pasta, fresh-refrigerated, plain, cooked | trigohuevo | r=100/180, plato=100/180
+Quinoa | quinua | cruda=quinoa, uncooked; cocida=quinoa, cooked | grano | r=70/185, taza=170/185, plato=70/185
+Cuscús | cous cous; couscous; cuscus | crudo=couscous, dry; cocido=couscous, cooked | trigo | r=70/160, taza=175/160, plato=70/160
+Bulgur | | crudo=bulgur, dry; cocido=bulgur, cooked | trigo | r=70/180, taza=140/180
+Trigo sarraceno | alforfón | crudo=buckwheat | grano | r=70
+Mijo | | crudo=millet, raw; cocido=millet, cooked | grano | r=70/175
+Cebada perlada | cebada | cruda=barley, pearled, raw; cocida=barley, pearled, cooked | gluten | r=70/160
+Copos de avena | avena; gachas de avena; porridge | cereals, oats, regular and quick, not fortified, dry | gluten | r=50, cucharada=10, taza=80, puñado=30, bol=50
+Salvado de avena | | oat bran, raw | gluten | r=20, cucharada=6
+Muesli | granola | cereals ready-to-eat, granola, homemade | cerealmixto | r=50, cucharada=12, taza=110, puñado=35, bol=60
+Copos de maíz | corn flakes; cornflakes; cereales | F:cereal, corn flakes | cerealmixto | r=30, taza=28, bol=40
+Harina de trigo | harina | wheat flour, white, all-purpose, unenriched | trigo | r=30, cucharada=8, taza=125
+Harina de trigo integral | | wheat flour, whole-grain | trigo | r=30, cucharada=8, taza=120
+Maicena | almidón de maíz | cornstarch | grano | r=10, cucharada=8
+Pan blanco | pan; barra de pan; baguette; tostada; tostadas | bread, french or vienna (includes sourdough) | pan | u=40, r=60, rebanada=30, barra=250, trozo=40, bocadillo=100
+Pan de molde | pan de sándwich; pan bimbo | bread, white, commercially prepared, crumb | pan | u=28, r=56, rebanada=28
+Pan integral | | bread, whole-wheat, commercially prepared | pan | u=32, r=60, rebanada=32, barra=250, trozo=40
+Pan de centeno | | bread, rye | pan | u=32, r=60, rebanada=32
+Pan de pita | pita | bread, pita, white, unenriched | pan | u=60, r=60
+Pan de hamburguesa | | rolls, hamburger or hotdog, plain | pan | u=50, r=50
+Pan tostado | biscote; biscotes | rusk toast | pan | u=10, r=30
+Pan rallado | | bread, crumbs, dry, grated, plain | pan | r=20, cucharada=8
+Tortilla de trigo | fajita; wrap | tortillas, ready-to-bake or -fry, flour, shelf stable | pan | u=45, r=45
+Tortilla de maíz | tortita mexicana | tortillas, ready-to-bake or -fry, corn | grano | u=25, r=50
+Tortitas de arroz | tortita de arroz; torta de arroz; tortas de arroz | rice cakes, brown rice, plain, unsalted | grano | u=9, r=27
+Palomitas de maíz | palomitas | popcorn, air-popped | grano | r=25, taza=8, bol=25
+## Patata y tubérculos
+Patata | patatas; papa | cruda=potatoes, flesh and skin, raw; cocida=potatoes, boiled, cooked without skin, flesh, without salt | verdura | u=170/150, r=200/180, plato=250/230
+Patata asada | patatas asadas; patata al horno | potatoes, baked, flesh, without salt | verdura | u=150, r=200
+Patatas fritas | patata frita | F:potato, french fries, fast food | frito | r=120, puñado=50, plato=150
+Patatas fritas de bolsa | chips; patatas chips | potato chips, plain, salted | frito | r=30, puñado=20, bolsa=40
+Puré de patata | | F:potato, mashed, from fresh, with milk | lacteohecho | r=200, cucharada=30, plato=250
+Boniato | batata; boniatos | crudo=sweet potato, raw, unprepared; asado=sweet potato, cooked, baked in skin, flesh, without salt | verdura | u=200/180, r=200/180
+Yuca | mandioca | cruda=cassava, raw | verdura | r=150
+## Legumbres
+Lentejas | lenteja | crudas=lentils, raw; cocidas=lentils, mature seeds, cooked, boiled, without salt | legumbre | r=70/200, cucharada=12/20, taza=190/200, plato=70/200, bote=0/400
+Garbanzos | garbanzo | crudos=chickpeas, mature seeds, raw; cocidos=chickpeas, mature seeds, cooked, boiled, without salt | legumbre | r=70/170, cucharada=12/20, taza=200/165, plato=70/200, puñado=0/40, bote=0/400
+Alubias blancas | alubias; judías blancas; habichuelas | crudas=beans, white, mature seeds, raw; cocidas=beans, white, mature seeds, cooked, boiled, without salt | legumbre | r=70/180, cucharada=12/20, taza=200/180, plato=70/200, bote=0/400
+Alubias rojas | frijoles rojos; judías rojas | crudas=beans, kidney, red, mature seeds, raw; cocidas=beans, kidney, red, mature seeds, cooked, boiled, without salt | legumbre | r=70/180, cucharada=12/20, taza=185/177, plato=70/200, bote=0/400
+Alubias negras | frijoles negros; frijoles; judías negras | crudas=beans, black, mature seeds, raw; cocidas=beans, black, mature seeds, cooked, boiled, without salt | legumbre | r=70/172, cucharada=12/20, taza=195/172, plato=70/200, bote=0/400
+Guisantes secos | guisante partido | crudos=peas, split, mature seeds, raw; cocidos=peas, split, mature seeds, cooked, boiled, without salt | legumbre | r=70/190
+Soja en grano | habas de soja | cruda=soybeans, mature seeds, raw; cocida=soybeans, mature cooked, boiled, without salt | soja | r=60/170
+Edamame | edamames | edamame, frozen, prepared | soja | r=100, puñado=40, taza=155
+Hummus | humus | hummus, commercial | hummus | r=50, cucharada=20
+Tofu | | tofu, raw, firm, calcium sulfate | soja | r=125, u=125, trozo=60
+Tempeh | tempe | tempeh | soja | r=100
+Soja texturizada | proteína de soja texturizada | soy flour, defatted | soja | r=30, puñado=20 | valores de harina de soja desgrasada
+Altramuces | chochos | lupins, mature seeds, cooked, boiled, without salt | altramuz | r=40, puñado=30 | sin contar la sal de la salmuera
+## Verduras y hortalizas
+Tomate | tomates; jitomate | tomatoes, red, ripe, raw, year round average | verdura | u=120, r=150, rodaja=20
+Tomate cherry | tomates cherry; cherrys | tomatoes, red, ripe, raw, year round average | verdura | u=15, r=120, puñado=80
+Tomate frito | salsa de tomate | sauce, pasta, spaghetti/marinara, ready-to-serve | preparado | r=80, cucharada=18 | valores de una salsa de tomate para pasta
+Tomate triturado | tomate natural en conserva | tomatoes, crushed, canned | conserva | r=100, taza=240, bote=400, lata=400
+Lechuga | lechuga romana | lettuce, cos or romaine, raw | verdura | u=300, r=80, hoja=10, plato=100, bol=80, puñado=30
+Lechuga iceberg | | lettuce, iceberg, raw | verdura | u=500, r=80, hoja=10, plato=100, bol=80
+Rúcula | | arugula, raw | verdura | r=40, puñado=20
+Canónigos | | cornsalad, raw | verdura | r=40, puñado=20
+Espinacas | espinaca | crudas=spinach, raw; cocidas=spinach, cooked, boiled, drained, without salt | verdura | r=80/180, puñado=30/0, plato=100/200
+Acelgas | acelga | crudas=chard, swiss, raw; cocidas=chard, swiss, cooked, boiled, drained, without salt | verdura | r=200/175, plato=250/200
+Kale | col rizada | crudo=kale, raw; cocido=kale, cooked, boiled, drained, without salt | verdura | r=70/130, puñado=20/0
+Brócoli | brócol | crudo=broccoli, raw; cocido=broccoli, cooked, boiled, drained, without salt | verdura | u=350/300, r=200/180, taza=90/155, plato=250/200
+Coliflor | | cruda=cauliflower, raw; cocida=cauliflower, cooked, boiled, drained, without salt | verdura | u=600/550, r=200/180, taza=105/125, plato=250/200
+Repollo | col | crudo=cabbage, raw; cocido=cabbage, cooked, boiled, drained, without salt | verdura | r=150/150, plato=200/200
+Lombarda | col lombarda | cruda=cabbage, red, raw; cocida=cabbage, red, cooked, boiled, drained, without salt | verdura | r=100/150
+Coles de Bruselas | col de bruselas | crudas=brussels sprouts, raw; cocidas=brussels sprouts, cooked, boiled, drained, without salt | verdura | u=19/21, r=150/155
+Calabacín | calabacines | crudo=squash, summer, zucchini, includes skin, raw; cocido=squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt | verdura | u=250/220, r=200/180
+Berenjena | berenjenas | cruda=eggplant, raw; cocida=eggplant, cooked, boiled, drained, without salt | verdura | u=300/260, r=200/180
+Calabaza | | cruda=pumpkin, raw; cocida=pumpkin, cooked, boiled, drained, without salt | verdura | r=200/200, taza=115/245
+Pepino | pepinos | cucumber, with peel, raw | verdura | u=250, r=120, rodaja=7
+Pimiento rojo | pimiento; pimientos | peppers, sweet, red, raw | verdura | u=160, r=120
+Pimiento verde | | peppers, sweet, green, raw | verdura | u=120, r=100
+Pimientos del piquillo | pimiento del piquillo; pimiento asado | pimento, canned | conserva | u=25, r=75
+Zanahoria | zanahorias | cruda=carrots, raw; cocida=carrots, cooked, boiled, drained, without salt | verdura | u=70/60, r=100/120
+Cebolla | cebollas | onions, raw | verdura | u=130, r=80, rodaja=12
+Cebolleta | cebolla tierna | onions, spring or scallions, raw | verdura | u=25, r=30
+Ajo | diente de ajo; ajos | garlic, raw | verdura | u=4, r=4, diente=4
+Puerro | puerros | leeks, raw | verdura | u=100, r=100
+Champiñones | champiñón; champiñon; setas; seta | crudos=mushrooms, white, raw; cocidos=mushrooms, white, stir-fried | verdura | u=18/12, r=150/110, taza=70/108, bote=0/185
+Judías verdes | judía verde; vainas | crudas=beans, snap, green, raw; cocidas=beans, snap, green, cooked, boiled, drained, without salt | verdura | r=200/180, taza=100/125, plato=250/200
+Guisantes | guisante | crudos=peas, green, raw; cocidos=peas, green, cooked, boiled, drained, without salt | verdura | r=150/150, cucharada=12/12, taza=145/160, plato=200/200
+Habas | haba | broadbeans, immature seeds, cooked, boiled, drained, without salt | verdura | r=150
+Espárragos | espárrago; espárragos trigueros; trigueros | crudos=asparagus, raw; cocidos=asparagus, cooked, boiled, drained | verdura | u=16/15, r=150/130
+Espárragos blancos en conserva | espárragos de lata | asparagus, canned, drained solids | conserva | u=18, r=100
+Alcachofa | alcachofas; corazones de alcachofa | cruda=artichokes, (globe or french), raw; cocida=artichokes, (globe or french), cooked, boiled, drained, without salt | verdura | u=120/100, r=150/120
+Remolacha | | cocida=beets, cooked, boiled, drained | verdura | u=60, r=100
+Rábanos | rábano | radishes, raw | verdura | u=6, r=50
+Apio | | celery, raw | apio | u=40, r=80
+Nabo | nabos | crudo=turnips, raw | verdura | u=120, r=120
+Maíz dulce | maíz; mazorca | corn, sweet, yellow, canned, whole kernel, drained solids | conserva | r=80, cucharada=12, lata=140, u=100
+Aguacate | aguacates | avocados, raw, all commercial varieties | verdura | u=140, r=70
+Aceitunas verdes | aceituna; aceitunas; olivas | olives, pickled, canned or bottled, green | conserva | u=4, r=30, puñado=30
+Aceitunas negras | olivas negras | olives, ripe, canned, small-extra large | conserva | u=4, r=30, puñado=30
+Pepinillos | pepinillo | pickles, cucumber, dill or kosher dill | conserva | u=20, r=30
+Gazpacho |  | F:gazpacho | preparado | r=250, vaso=200, plato=250, bol=300
+Ensalada mixta | ensalada; ensalada verde | F:lettuce salad with assorted vegetables, no dressing | preparado | r=150, plato=200, bol=200 | sin aliño
+Verduras congeladas | menestra; verduras; menestra de verduras; salteado de verduras | vegetables, mixed, frozen, cooked, boiled, drained, without salt | conserva | r=200, plato=250
+## Fruta
+Manzana | manzanas | apples, raw, with skin | fruta | u=180, r=180
+Pera | peras | pears, raw | fruta | u=170, r=170
+Plátano | plátanos; banana; bananas | bananas, raw | fruta | u=110, r=110
+Naranja | naranjas | oranges, raw, all commercial varieties | fruta | u=160, r=160
+Mandarina | mandarinas; clementina; clementinas | tangerines, mandarin oranges, raw | fruta | u=80, r=160
+Pomelo | | grapefruit, raw, pink and red, all areas | fruta | u=240, r=200
+Limón | limones | lemons, raw, without peel | fruta | u=80, r=20
+Kiwi | kiwis | kiwifruit, green, raw | fruta | u=75, r=150
+Fresas | fresa; fresón; fresones | strawberries, raw | fruta | u=15, r=150, puñado=60, taza=150
+Arándanos | arándano | blueberries, raw | fruta | r=100, puñado=50, taza=148
+Frambuesas | frambuesa | raspberries, raw | fruta | r=100, puñado=50, taza=123
+Moras | mora | blackberries, raw | fruta | r=100, puñado=50
+Frutos rojos | frutos del bosque | F:berries, frozen | fruta | r=100, puñado=50, taza=140
+Uvas | uva | grapes, red or green, raw | fruta | u=5, r=150, puñado=60, racimo=150
+Melocotón | melocotones; durazno | peaches, yellow, raw | fruta | u=150, r=150
+Nectarina | nectarinas | nectarines, raw | fruta | u=140, r=140
+Albaricoque | albaricoques | apricots, raw | fruta | u=40, r=120
+Ciruela | ciruelas | plums, raw | fruta | u=65, r=130
+Cerezas | cereza | cherries, sweet, raw | fruta | u=7, r=150, puñado=60
+Sandía | | watermelon, raw | fruta | r=250, rodaja=250, tajada=250, trozo=150
+Melón | | melons, honeydew, raw | fruta | r=250, rodaja=200, tajada=200, trozo=150
+Piña | | pineapple, raw, all varieties | fruta | r=150, rodaja=85
+Mango | mangos | mangos, raw | fruta | u=200, r=150
+Papaya | | papayas, raw | fruta | u=300, r=150
+Granada | | pomegranates, raw | fruta | u=170, r=100
+Caqui | caquis; persimón | persimmons, japanese, raw | fruta | u=170, r=170
+Higos | higo; brevas | figs, raw | fruta | u=50, r=100
+Chirimoya | | cherimoya, raw | fruta | u=235, r=150
+Coco | | nuts, coconut meat, raw | fruta | r=30, trozo=30
+Coco rallado | | nuts, coconut meat, dried, not sweetened | seco | r=10, cucharada=6
+Pasas | uvas pasas | F:raisins | seco | r=30, puñado=30, cucharada=10
+Dátiles | dátil | dates, medjool | seco | u=20, r=40
+Ciruelas pasas | ciruela pasa | plums, dried (prunes), uncooked | seco | u=9, r=35
+Orejones | albaricoque seco; albaricoques secos | apricots, dried, sulfured, uncooked | sulfito | u=8, r=30
+Higos secos | higo seco | figs, dried, uncooked | seco | u=15, r=30
+Compota de manzana | puré de manzana | applesauce, canned, unsweetened, without added ascorbic acid | conserva | r=120, cucharada=15
+Zumo de naranja | zumo; jugo de naranja | orange juice, raw | fruta | r=200, vaso=200, brik=200
+Zumo de manzana | | apple juice, canned or bottled, unsweetened, without added ascorbic acid | conserva | r=200, vaso=200, brik=200
+## Huevos y lácteos
+Huevo | huevos; huevo crudo | egg, whole, raw, fresh | huevo | u=55, r=110
+Huevo cocido | huevo duro; huevos cocidos; huevos duros | egg, whole, cooked, hard-boiled | huevo | u=50, r=100
+Huevo frito | huevos fritos | egg, whole, cooked, fried | huevo | u=46, r=92
+Huevos revueltos | huevo revuelto; revuelto de huevo | egg, whole, cooked, scrambled | huevolacteo | r=120, u=60
+Tortilla francesa | tortilla; omelette | egg, whole, cooked, omelet | huevo | u=120, r=120
+Clara de huevo | claras; clara; claras de huevo | egg, white, raw, fresh | huevo | u=33, r=100, vaso=200
+Yema de huevo | yema; yemas | egg, yolk, raw, fresh | huevo | u=18, r=18
+Leche entera | leche | milk, whole, 3.25% milkfat, without added vitamin | leche | r=200, vaso=200, taza=240, cucharada=15, chorrito=30
+Leche semidesnatada | | milk, reduced fat, fluid, 2% milkfat, without added vitamin | leche | r=200, vaso=200, taza=240, chorrito=30
+Leche desnatada | | milk, nonfat, fluid, without added vitamin | leche | r=200, vaso=200, taza=240, chorrito=30
+Yogur natural | yogur; yogures; yogurt | yogurt, plain, whole milk | leche | u=125, r=125, cucharada=20, vaso=200
+Yogur desnatado | yogur 0% | yogurt, plain, skim milk | leche | u=125, r=125, cucharada=20
+Yogur griego | yogures griegos | yogurt, greek, plain, whole milk | leche | u=125, r=125, cucharada=25
+Yogur griego desnatado | yogur griego 0%; yogur griego light | yogurt, greek, plain, nonfat | leche | u=125, r=150, cucharada=25
+Yogur de sabores | yogur de fresa; yogur de frutas; yogur azucarado | F:yogurt, whole milk, fruit | lacteohecho | u=125, r=125
+Kéfir | | kefir, lowfat, plain | leche | r=200, vaso=200, taza=240
+Requesón | | cheese, ricotta, whole milk | leche | r=60, cucharada=25
+Queso cottage | cottage | cheese, cottage, lowfat, 2% milkfat | leche | r=100, cucharada=25, u=200
+Queso batido desnatado | queso fresco batido; quark; skyr | yogurt, greek, plain, nonfat | leche | r=150, cucharada=25, u=150 | valores de un yogur griego desnatado, el más parecido
+Queso fresco | queso fresco de burgos; queso de burgos; queso blanco | cheese, fresh, queso fresco | leche | r=60, u=60, loncha=30 | valores de un queso fresco mexicano: el de Burgos suele llevar menos grasa
+Mozzarella | queso mozzarella | cheese, mozzarella, whole milk | leche | u=125, r=60, loncha=20
+Queso curado | queso manchego; manchego; queso | F:cheese, cheddar | leche | r=40, loncha=20, cuña=40, taco=10, trozo=30 | valores de un cheddar, el más parecido de la tabla
+Queso semicurado | queso gouda; gouda; queso tierno | cheese, gouda | leche | r=40, loncha=20, trozo=30 | valores de un gouda
+Queso emmental | emmental; queso suizo; gruyer; queso gruyere | cheese, swiss | leche | r=40, loncha=20
+Queso cheddar | cheddar | F:cheese, cheddar | leche | r=40, loncha=20
+Queso parmesano | parmesano | cheese, parmesan, grated | leche | r=10, cucharada=5
+Queso feta | feta | cheese, feta | leche | r=40, trozo=30
+Queso de cabra | rulo de cabra | cheese, goat, soft type | leche | r=40, rodaja=20
+Queso azul | roquefort | cheese, blue | leche | r=30, trozo=20
+Queso crema | queso de untar; philadelphia; queso para untar | cheese, cream | leche | r=30, cucharada=15
+Queso en lonchas | queso fundido; tranchete; tranchetes | cheese, pasteurized process, american, without added vitamin d | lacteohecho | u=20, r=40, loncha=20
+Nata para cocinar | nata; nata líquida | cream, fluid, light (coffee cream or table cream) | leche | r=50, cucharada=15, brik=200
+Mantequilla | | butter, without salt | leche | r=10, cucharada=14, cucharadita=5
+Leche condensada | | milk, canned, condensed, sweetened | leche | r=20, cucharada=20
+Batido de chocolate | batido de cacao; leche con cacao; colacao con leche | milk, chocolate, fluid, commercial, whole | lacteohecho | r=200, vaso=200, brik=200
+Proteína de suero | proteína en polvo; whey; batido de proteínas; suero de leche | F:nutritional powder mix, whey | lacteohecho | r=30, cacito=30, cazo=30, scoop=30, cucharada=10
+Bebida de soja | leche de soja | soymilk, original and vanilla, unfortified | sojahecho | r=200, vaso=200, taza=240
+Bebida de almendra | leche de almendra; leche de almendras; bebida de almendras | beverages, almond milk, unsweetened, shelf stable | frutosechecho | r=200, vaso=200, taza=240
+Bebida de avena | leche de avena | F:oat milk | glutenhecho | r=200, vaso=200, taza=240
+Bebida de arroz | leche de arroz | beverages, rice milk, unsweetened | preparado | r=200, vaso=200, taza=240
+## Carne
+Pechuga de pollo | pollo; filete de pollo; pechuga | cruda=chicken, broiler or fryers, breast, skinless, boneless, meat only, raw; cocinada=chicken, broilers or fryers, breast, meat only, cooked, roasted | carne | u=150/115, r=150/115, filete=120/90
+Muslo de pollo | muslos de pollo; contramuslo; contramuslos; contramuslo de pollo | crudo=chicken, broilers or fryers, thigh, meat only, raw; cocinado=chicken, broilers or fryers, thigh, meat only, cooked, roasted | carne | u=100/75, r=150/110
+Jamoncitos de pollo | jamoncito de pollo | crudos=chicken, broilers or fryers, drumstick, meat only, raw; cocinados=chicken, broilers or fryers, drumstick, meat only, cooked, roasted | carne | u=60/45, r=150/110
+Alitas de pollo | alita de pollo; alitas | crudas=chicken, broilers or fryers, wing, meat and skin, raw; cocinadas=chicken, broilers or fryers, wing, meat and skin, cooked, roasted | carne | u=45/35, r=150/110
+Pollo asado | pollo asado con piel | chicken, broilers or fryers, meat and skin, cooked, roasted | preparado | r=150, u=600, cuarto=200
+Pechuga de pavo | pavo; filete de pavo | cruda=turkey, breast, meat only, raw; cocinada=turkey, breast, meat only, cooked, roasted | carne | r=150/110, filete=120/90
+Pavo en lonchas | fiambre de pavo; jamón de pavo; pechuga de pavo en lonchas; jamón york de pavo | turkey breast, sliced, prepackaged | embutido | u=20, r=60, loncha=20
+Carne picada de pollo | pollo picado | cruda=chicken, ground, raw; cocinada=chicken, ground, crumbles, cooked, pan-browned | preparado | r=150/110
+Carne picada de pavo | pavo picado | cruda=turkey, ground, raw; cocinada=turkey, ground, cooked | preparado | r=150/110
+Ternera magra | ternera; filete de ternera; bistec; filete | cruda=beef, round, top round steak, boneless, separable lean only, trimmed to 0" fat, all grades, raw; cocinada=beef, round, top round steak, boneless, separable lean only, trimmed to 0" fat, all grades, cooked, grilled | carne | u=150/110, r=150/110, filete=130/95
+Entrecot de ternera | entrecot; chuletón; lomo alto | crudo=beef, rib eye steak, boneless, lip off, separable lean and fat, trimmed to 0" fat, all grades, raw; cocinado=beef, rib eye steak, boneless, lip off, separable lean and fat, trimmed to 0" fat, all grades, cooked, grilled | carne | u=250/190, r=200/150
+Solomillo de ternera | | crudo=beef, tenderloin, steak, separable lean only, trimmed to 1/8" fat, all grades, raw; cocinado=beef, tenderloin, steak, separable lean only, trimmed to 1/8" fat, all grades, cooked, broiled | carne | u=180/135, r=150/110
+Carne picada de ternera | carne picada; ternera picada; hamburguesa; hamburguesa de ternera; hamburguesas | cruda=beef, ground, 85% lean meat / 15% fat, raw; cocinada=beef, ground, 85% lean meat / 15% fat, patty, cooked, pan-broiled | preparado | u=120/90, r=150/110
+Carne picada de ternera magra | hamburguesa magra | cruda=beef, ground, 95% lean meat / 5% fat, raw; cocinada=beef, ground, 95% lean meat / 5% fat, patty, cooked, pan-broiled | preparado | u=120/90, r=150/110
+Lomo de cerdo | cerdo; filete de lomo; cinta de lomo; filete de cerdo | crudo=pork, fresh, loin, center loin (chops), boneless, separable lean only, raw; cocinado=pork, fresh, loin, center loin (chops), boneless, separable lean only, cooked, pan-broiled | carne | u=100/75, r=150/110, filete=80/60
+Solomillo de cerdo | solomillo | crudo=pork, fresh, loin, tenderloin, separable lean only, raw; cocinado=pork, fresh, loin, tenderloin, separable lean only, cooked, roasted | carne | u=350/260, r=150/110
+Chuleta de cerdo | chuletas de cerdo; chuleta; chuletas | cruda=pork, fresh, loin, center loin (chops), bone-in, separable lean and fat, raw; cocinada=pork, fresh, loin, center loin (chops), bone-in, separable lean and fat, cooked, broiled | carne | u=130/95, r=150/110
+Costillas de cerdo | costilla de cerdo; costillas | crudas=pork, fresh, spareribs, separable lean and fat, raw; cocinadas=pork, fresh, spareribs, separable lean and fat, cooked, roasted | carne | r=200/150
+Panceta | tocino | cruda=pork, fresh, belly, raw | carne | r=60, loncha=25
+Beicon | bacon; bacón | crudo=pork, cured, bacon, unprepared; cocinado=pork, cured, bacon, pre-sliced, cooked, pan-fried | embutido | u=20/8, r=60/25, loncha=20/8
+Cordero | chuletas de cordero; pierna de cordero | crudo=lamb, leg, whole (shank and sirloin), separable lean and fat, trimmed to 1/8" fat, choice, raw; cocinado=lamb, leg, whole (shank and sirloin), separable lean and fat, trimmed to 1/8" fat, choice, cooked, roasted | carne | r=150/110
+Conejo | | crudo=game meat, rabbit, domesticated, composite of cuts, raw; cocinado=game meat, rabbit, domesticated, composite of cuts, cooked, stewed | carne | r=150/110
+Pato | magret; magret de pato | crudo=duck, wild, breast, meat only, raw | carne | r=150 | valores de pechuga de pato salvaje, sin piel
+Hígado de ternera | hígado; hígado encebollado | crudo=beef, variety meats and by-products, liver, raw; cocinado=beef, variety meats and by-products, liver, cooked, pan-fried | carne | r=120/90, filete=100/75
+Jamón serrano | jamón; jamón curado; jamón ibérico | F:ham, prosciutto | embutido | u=15, r=50, loncha=15
+Jamón cocido | jamón york; jamón de york; jamón dulce | ham, sliced, regular (approximately 11% fat) | embutido | u=20, r=60, loncha=20
+Chorizo | | F:chorizo | embutido | r=40, rodaja=5, loncha=5, u=60
+Salchichón | salami; fuet | salami, dry or hard, pork | embutido | r=40, rodaja=5, loncha=5 | valores de salami curado
+Mortadela | | mortadella | embutido | r=40, loncha=20
+Salchichas frescas | butifarra; salchicha fresca; longaniza | cocinadas=pork sausage, link/patty, cooked, pan-fried | embutido | u=45, r=90
+Salchichas de Frankfurt | salchicha; salchichas; frankfurt; perrito | frankfurter, meat | embutido | u=40, r=80
+Morcilla | | blood sausage | embutido | r=60, rodaja=20
+Paté | foie gras | F:liver paste or pate | embutido | r=30, cucharada=15
+Albóndigas | albóndiga | F:meatballs, puerto rican style | huevohecho | u=30, r=150
+Nuggets de pollo | nugget; nuggets | F:chicken nuggets, from frozen | rebozadohuevo | u=18, r=110
+Hamburguesa completa | hamburguesa con pan; hamburguesa con queso | F:cheeseburger, NFS | platohecho | u=180, r=180
+Pizza | pizza margarita; pizza de queso | F:pizza, cheese, from frozen, thin crust | platohecho | r=200, u=350, trozo=90, porción=90
+## Pescado y marisco
+Salmón | rodaja de salmón; lomo de salmón | crudo=fish, salmon, atlantic, farmed, raw; cocinado=fish, salmon, atlantic, farmed, cooked, dry heat | pescado | u=150/125, r=150/125, filete=150/125, lomo=150/125
+Salmón ahumado | | fish, salmon, chinook, smoked | pescadohecho | r=50, loncha=20
+Merluza | pescadilla; pescado blanco; pescado | cruda=fish, whiting, mixed species, raw; cocinada=fish, whiting, mixed species, cooked, dry heat | pescado | u=150/125, r=150/125, filete=125/100, rodaja=150/125 | valores de merlán, un pescado de la misma familia
+Bacalao | bacalao fresco | crudo=fish, cod, atlantic, raw; cocinado=fish, cod, atlantic, cooked, dry heat | pescado | u=150/125, r=150/125, lomo=150/125
+Atún fresco | bonito; bonito fresco | crudo=fish, tuna, fresh, bluefin, raw; cocinado=fish, tuna, fresh, bluefin, cooked, dry heat | pescado | r=150/125, rodaja=150/125 | valores de atún rojo
+Atún al natural | atún en lata al natural; atún natural | fish, tuna, light, canned in water, drained solids, with salt | pescadohecho | lata=56, u=56, r=56
+Atún en aceite | atún; lata de atún; bonito en aceite; atún en lata | fish, tuna, light, canned in oil, drained solids | pescadohecho | lata=56, u=56, r=56
+Sardinas en lata | sardinas; sardina; sardinillas | fish, sardine, atlantic, canned in oil, drained solids with bone | pescadohecho | u=20, lata=85, r=85
+Caballa | caballa fresca | cruda=fish, mackerel, atlantic, raw; cocinada=fish, mackerel, atlantic, cooked, dry heat | pescado | r=150/125
+Caballa en lata | caballa en conserva | fish, mackerel, jack, canned, drained solids | pescadohecho | lata=80, r=80
+Boquerones | boquerón; boquerones frescos | crudos=fish, anchovy, european, raw | pescado | u=12, r=150
+Anchoas en aceite | anchoa; anchoas | fish, anchovy, european, canned in oil, drained solids | pescadohecho | u=4, lata=30, r=15
+Lubina | | cruda=fish, sea bass, mixed species, raw; cocinada=fish, sea bass, mixed species, cooked, dry heat | pescado | u=200/165, r=150/125
+Dorada | besugo | cruda=fish, sheepshead, raw; cocinada=fish, sheepshead, cooked, dry heat | pescado | u=200/165, r=150/125 | valores de sargo chopa, el más parecido de la tabla
+Trucha | | cruda=fish, trout, rainbow, farmed, raw; cocinada=fish, trout, rainbow, farmed, cooked, dry heat | pescado | u=180/150, r=150/125
+Lenguado | gallo | crudo=fish, flatfish (flounder and sole species), raw; cocinado=fish, flatfish (flounder and sole species), cooked, dry heat | pescado | u=150/125, r=150/125, filete=80/65
+Rape | | crudo=fish, monkfish, raw; cocinado=fish, monkfish, cooked, dry heat | pescado | r=150/125
+Pez espada | emperador | crudo=fish, swordfish, raw; cocinado=fish, swordfish, cooked, dry heat | pescado | u=150/115, r=150/115
+Palitos de surimi | surimi; palitos de cangrejo; palito de cangrejo | F:imitation crab meat | surimi | u=16, r=65
+Gambas | langostinos; gamba; langostino; camarones | crudas=crustaceans, shrimp, mixed species, raw; cocidas=crustaceans, shrimp, mixed species, cooked, moist heat | crustaceo | u=10/8, r=150/120, puñado=60/60
+Mejillones | mejillón | crudos=mollusks, mussel, blue, raw; cocidos=mollusks, mussel, blue, cooked, moist heat | molusco | u=8/7, r=100/90
+Mejillones en escabeche | mejillones en lata | mollusks, mussel, blue, cooked, moist heat | moluscohecho | lata=70, u=7, r=70 | valores de mejillón cocido: suma el aceite aparte
+Almejas | almeja; berberechos; chirlas | crudas=mollusks, clam, mixed species, raw; cocidas=mollusks, clam, mixed species, cooked, moist heat | molusco | r=100/60, lata=0/60
+Calamares | calamar; sepia; chipirones | crudos=mollusks, squid, mixed species, raw; fritos=mollusks, squid, mixed species, cooked, fried | molusco | r=150/150
+Pulpo | | crudo=mollusks, octopus, common, raw; cocido=mollusks, octopus, common, cooked, moist heat | molusco | r=150/110
+Varitas de merluza | palitos de merluza; palitos de pescado; varitas de pescado | fish, fish sticks, frozen, prepared | rebozado | u=28, r=110
+## Frutos secos y semillas
+Almendras | almendra | nuts, almonds | frutoseco | u=1.2, r=30, puñado=30
+Nueces | nuez | nuts, walnuts, english | frutoseco | u=5, r=30, puñado=30
+Avellanas | avellana | nuts, hazelnuts or filberts | frutoseco | u=1.2, r=30, puñado=30
+Anacardos | anacardo | nuts, cashew nuts, raw | frutoseco | u=1.5, r=30, puñado=30
+Pistachos | pistacho | nuts, pistachio nuts, raw | frutoseco | u=0.7, r=30, puñado=25
+Cacahuetes | cacahuete; maní; cacahuetes tostados | peanuts, all types, dry-roasted, without salt | cacahuete | u=1, r=30, puñado=30
+Piñones | | nuts, pine nuts, dried | frutoseco | r=15, cucharada=9
+Nueces de macadamia | macadamia | nuts, macadamia nuts, raw | frutoseco | u=2.5, r=30, puñado=30
+Frutos secos variados | frutos secos; mezcla de frutos secos | nuts, mixed nuts, dry roasted, with peanuts, without salt | mezclafrutos | r=30, puñado=30
+Crema de cacahuete | mantequilla de cacahuete; peanut butter | peanut butter, smooth style, without salt | cacahuete | r=20, cucharada=16, cucharadita=6
+Crema de almendras | mantequilla de almendra; crema de almendra | nuts, almond butter, plain, without salt | frutoseco | r=20, cucharada=16, cucharadita=6
+Tahini | tahín; pasta de sésamo | seeds, sesame butter, tahini, from raw and stone ground kernels | sesamo | r=15, cucharada=15, cucharadita=5
+Semillas de sésamo | sésamo | seeds, sesame seeds, whole, dried | sesamo | r=10, cucharada=9
+Semillas de chía | chía; chia | seeds, chia seeds, dried | seco | r=15, cucharada=12, cucharadita=4
+Semillas de lino | lino; linaza | seeds, flaxseed | seco | r=10, cucharada=10
+Pipas de girasol | pipas; semillas de girasol | seeds, sunflower seed kernels, dried | seco | r=30, puñado=30, cucharada=9
+Pipas de calabaza | semillas de calabaza | seeds, pumpkin and squash seed kernels, dried | seco | r=30, puñado=30, cucharada=9
+Castañas | castaña; castañas asadas | nuts, chestnuts, european, roasted | frutafresca | u=9, r=70
+## Aceites, salsas y condimentos
+Aceite de oliva | aceite; aove; aceite de oliva virgen extra | oil, olive, salad or cooking | aceite | r=10, cucharada=10, cucharadita=5, chorro=10, chorrito=5
+Aceite de girasol | | oil, sunflower, linoleic, (approx. 65%) | aceite | r=10, cucharada=10, cucharadita=5, chorro=10
+Aceite de coco | | oil, coconut | aceite | r=10, cucharada=13, cucharadita=5
+Margarina | | margarine, regular, 80% fat, composite, tub | preparado | r=10, cucharada=14, cucharadita=5
+Mayonesa | mahonesa; alioli | salad dressing, mayonnaise, regular | mayonesa | r=15, cucharada=14, cucharadita=5
+Ketchup | kétchup; catsup | catsup | preparado | r=15, cucharada=17, cucharadita=6
+Mostaza | | mustard, prepared, yellow | mostaza | r=10, cucharada=15, cucharadita=5
+Salsa de soja | soja líquida | soy sauce made from soy and wheat (shoyu) | sojatrigo | r=10, cucharada=16, cucharadita=5
+Pesto | salsa pesto | F:pesto sauce | pesto | r=30, cucharada=15
+Bechamel | salsa bechamel | F:white sauce or gravy | lacteotrigo | r=60, cucharada=20
+Vinagre | | vinegar, cider | sulfito | r=10, cucharada=15
+Azúcar | azúcar blanco | sugars, granulated | grano | r=8, cucharada=12, cucharadita=4, sobre=8, terrón=4, u=4
+Azúcar moreno | panela | sugars, brown | grano | r=8, cucharada=12, cucharadita=4
+Miel | | honey | miel | r=15, cucharada=20, cucharadita=7
+Mermelada | confitura | jams and preserves | preparado | r=20, cucharada=20, cucharadita=7
+Sal | | salt, table | grano | r=1, cucharadita=6, pizca=0.4
+Caldo de pollo | caldo; consomé | soup, chicken broth, ready-to-serve | preparado | r=250, vaso=200, taza=240, plato=250, bol=300
+## Platos y comidas hechas
+Paella | paella mixta; paella de marisco | F:paella | preparado | r=300, plato=300
+Lasaña | lasaña de carne | F:lasagna with meat | platohecho | r=300, plato=300, trozo=250
+Macarrones con tomate | pasta con tomate; espaguetis con tomate | F:pasta with tomato-based sauce, home recipe | platotrigo | r=280, plato=300
+Espaguetis a la boloñesa | pasta boloñesa; macarrones con carne; pasta con carne; macarrones a la boloñesa | F:pasta with tomato-based sauce, and meat, home recipe | platotrigo | r=300, plato=300
+Potaje de lentejas | lentejas guisadas; lentejas con chorizo; sopa de lentejas | F:lentil soup | preparado | r=300, plato=300, bol=300
+Sopa de fideos | sopa; sopa de pollo | F:chicken noodle soup | platotrigo | r=300, plato=300, bol=300
+Sopa de verduras | | F:soup, vegetable | preparado | r=300, plato=300, bol=300
+Crema de verduras | puré de verduras; crema de calabacín; crema de calabaza | F:soup, cream of vegetable | lacteohecho | r=300, plato=300, bol=300
+Arroz con leche | | F:rice pudding | lacteohecho | r=150, u=150
+Sushi | maki; nigiri | F:sushi, NFS | pescadohecho | u=30, r=200
+Kebab | durum; shawarma; döner | F:gyro sandwich | platotrigo | u=350, r=350 | valores de un gyro en pan
+Ensaladilla rusa | ensaladilla | potato salad with egg | huevohecho | r=150, cucharada=30 | valores de una ensalada de patata con huevo
+## Dulces y aperitivos
+Chocolate negro | chocolate; onza de chocolate negro | chocolate, dark, 70-85% cacao solids | chocolate | r=20, onza=10, tableta=100, u=10
+Chocolate con leche | | candies, milk chocolate | chocolateleche | r=20, onza=10, tableta=100, u=10
+Cacao puro en polvo | cacao; cacao puro | cocoa, dry powder, unsweetened | preparado | r=10, cucharada=6, cucharadita=2
+Cacao soluble | colacao; nesquik; cola cao | F:chocolate powder, not reconstituted | preparado | r=15, cucharada=10, cucharadita=4
+Crema de cacao y avellanas | nutella; nocilla | F:hazelnut spread | cremacacao | r=20, cucharada=18, cucharadita=7
+Galletas | galleta; galletas maría; galleta maría | F:cookie, butter or sugar | bolleria | u=7, r=30
+Croissant | cruasán; croissants; cruasanes | croissants, butter | bolleria | u=60, r=60
+Magdalena | magdalenas; muffin | F:muffin, NFS | bolleria | u=40, r=40, trozo=60
+Donut | dónut; rosquilla; dónuts | doughnuts, yeast-leavened, glazed, enriched | bolleria | u=55, r=55
+Churros | churro | F:churros | bolleria | u=30, r=120
+Tarta de queso | cheesecake | F:cheesecake, plain | bolleria | r=120, trozo=120
+Flan |  | F:flan | huevolacteo | u=110, r=110
+Helado de vainilla | helado; helado de chocolate | ice creams, vanilla | lacteohecho | r=65, bola=65
+Gelatina |  | F:gelatin dessert | preparado | u=100, r=100
+Barrita de cereales | barrita | F:cereal or granola bar, NFS | cerealmixto | u=25, r=25
+Barrita de proteínas | barrita proteica | F:nutrition bar or meal replacement bar, NFS | cerealmixto | u=50, r=50
+## Bebidas
+Agua | | water, bottled, generic | agua | r=250, vaso=250, botella=500, botellín=330
+Café solo | café; café americano; espresso; expreso | beverages, coffee, brewed, prepared with tap water | bebida | u=50, r=50, taza=150
+Café con leche | cortado; capuchino; cappuccino | F:coffee, latte | leche | u=200, r=200, taza=200, vaso=200
+Té | té verde; té negro; infusión | beverages, tea, black, brewed, prepared with tap water | bebida | u=200, r=200, taza=200, vaso=200
+Refresco de cola | coca-cola; coca cola; cocacola; cola; refresco | beverages, carbonated, cola, regular | bebidahecha | u=330, r=330, lata=330, vaso=200, botella=500
+Refresco de cola sin azúcar | coca-cola zero; coca cola zero; cola zero; refresco zero | F:soft drink, cola, diet | bebidahecha | u=330, r=330, lata=330, vaso=200, botella=500
+Refresco de naranja | fanta | beverages, carbonated, orange | bebidahecha | u=330, r=330, lata=330, vaso=200
+Bebida isotónica | aquarius; gatorade; isotónico; powerade | F:sports drink, NFS | bebidahecha | u=330, r=330, lata=330, vaso=200, botella=500
+Cerveza | caña; tercio; birra | alcoholic beverage, beer, regular, all | cerveza | u=330, r=330, lata=330, caña=200, botellín=250, tercio=330, vaso=200, jarra=500
+Cerveza sin alcohol | cerveza sin; cerveza 0,0 | F:beer, non alcoholic | cerveza | u=330, r=330, lata=330, caña=200, botellín=250, tercio=330
+Vino tinto | vino | alcoholic beverage, wine, table, red | sulfito | u=150, r=150, copa=150, vaso=150
+Vino blanco | cava | alcoholic beverage, wine, table, white | sulfito | u=150, r=150, copa=150

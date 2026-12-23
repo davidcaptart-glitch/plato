@@ -96,7 +96,7 @@ function Ajustes({ plan, perfil }: { plan: Plan; perfil: Perfil }) {
 
       <Tarjeta titulo="Acerca de Plato">
         <p className="text-sm text-muted-foreground">
-          Versión {__APP_VERSION__}. Datos de productos: <a className="underline" href="https://es.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a> (licencia ODbL). Al buscar o escanear un producto nuevo, se envía a Open Food Facts solo ese texto o código. Basado en Nutrito y openCalory, ambos con <a className="underline" href="./licencias.txt" target="_blank" rel="noreferrer">licencia MIT</a>.
+          Versión {__APP_VERSION__}. Datos de productos: <a className="underline" href="https://es.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a> (licencia ODbL) y <a className="underline" href="https://fdc.nal.usda.gov" target="_blank" rel="noreferrer">USDA FoodData Central</a> para los genéricos. Al buscar o escanear un producto nuevo, se envía a Open Food Facts solo ese texto o código. Basado en Nutrito y openCalory, ambos con <a className="underline" href="./licencias.txt" target="_blank" rel="noreferrer">licencia MIT</a>.
         </p>
         <Button variant="ghost" className="-ml-4 mt-2 text-destructive" onClick={() => setBorrando(true)}>Borrar todos mis datos</Button>
       </Tarjeta>

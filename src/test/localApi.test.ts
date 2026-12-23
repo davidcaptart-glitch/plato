@@ -7,14 +7,18 @@ semana[1] = { running: { tipo: 'suave', km: 8 }, fuerza: null };
 const plan = {
   perfil: {
     objetivo: 'musculo', sexo: 'hombre', nacimiento: '1990-06-15', alturaCm: 178, pesoKg: 75, presupuestoSemana: 40,
-    excluidos: ['champiñón'], minutosCocina: 20, diasTaper: [1, 3], avisoSalud: false, regulacion: REGULACION,
+    excluidos: ['champiñón'], alergenos: ['lacteos', 'soja'], minutosCocina: 20, diasTaper: [1, 3], avisoSalud: false, regulacion: REGULACION,
   },
   semana,
   dias: { '2026-12-23': { running: null, fuerza: { minutos: 45, intensidad: 'media' } } },
   sensaciones: { '2026-12-23': { hambre: 2, energia: 4 } },
+  cintura: { '2026-12-23': 84.5 },
+  contornos: { '2026-12-23': { brazo: 34.5 } },
+  agua: { '2026-12-23': 750 },
   ajustes: [{ fecha: '2026-12-20', kcal: 120, aceptado: true, motivo: 'x' }],
   favoritos: ['tofu-1'],
   entrenosVistos: ['2026-12-22|dominada|h||45/media'],
+  entrenosSolos: true,
   desde: '2026-12-01',
 };
 

@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AmountInput, parseAmount } from '@/components/AmountInput';
+import { AvisoAlergia } from '@/components/food/AvisoAlergia';
 import { MEAL_TYPES, type MealType } from '@/data/types';
 import type { MealEntry } from '@/hooks/data';
 import { rescaleItem } from '@/lib/nutrition';
@@ -59,11 +60,13 @@ export function EntryEditor({
         />
 
         <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3">
-          <MacroPills calories={preview.calories} protein={preview.protein} carbs={preview.carbs} fat={preview.fat} />
+          <MacroPills n={preview} />
           <span className="whitespace-nowrap text-sm font-medium text-gray-700 tabular-nums">
             {formatPrice(preview.price, item.currency)}
           </span>
         </div>
+
+        <AvisoAlergia alimentos={[{ barcode: item.foodId, alergenos: item.alergenos }]} />
 
         <div>
           <p className="mb-1.5 text-sm font-medium text-muted-foreground">{t('entry.mealLabel')}</p>

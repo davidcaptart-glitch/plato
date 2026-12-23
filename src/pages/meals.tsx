@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PageHeader } from '@/components/PageHeader';
 import { MacroPills } from '@/components/diary/MacroPills';
+import { AvisoAlergia } from '@/components/food/AvisoAlergia';
 import { MealEditor } from '@/components/meals/MealEditor';
 import { deleteMeal, saveMeal } from '@/data/meals';
 import { fold } from '@/data/foods';
@@ -141,8 +142,9 @@ function MealCard({
         </DropdownMenu>
       </div>
 
+      <AvisoAlergia corto alimentos={meal.foods.map((f) => f.food)} className="mb-1.5" />
       <div className="flex items-center justify-between gap-2">
-        <MacroPills calories={n.calories} protein={n.protein} carbs={n.carbs} fat={n.fat} fiber={n.fiber} size="sm" />
+        <MacroPills n={n} fibra size="sm" />
         <span className="whitespace-nowrap text-sm font-medium text-gray-700 tabular-nums">
           {formatPrice(meal.totalCost.amount, meal.totalCost.currency)}
         </span>

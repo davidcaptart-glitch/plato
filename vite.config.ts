@@ -10,6 +10,32 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const { version } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
 
+const modulo = (ruta: string) => path.join(root, 'node_modules', ruta);
+const ocrVersion: string = JSON.parse(readFileSync(modulo('tesseract.js/package.json'), 'utf8')).version;
+/** Lector de texto de las etiquetas. Va aparte: pesa 6 MB y solo se baja al usarlo. */
+const OCR = [
+  modulo('tesseract.js/dist/worker.min.js'),
+  modulo('tesseract.js-core/tesseract-core-simd-lstm.wasm.js'),
+  modulo('@tesseract.js-data/spa/4.0.0_best_int/spa.traineddata.gz'),
+];
+function lectorDeTexto(): Plugin {
+  const carpeta = `ocr/${ocrVersion}/`;
+  return {
+    name: 'plato-ocr',
+    generateBundle() {
+      for (const f of OCR) this.emitFile({ type: 'asset', fileName: carpeta + path.basename(f), source: readFileSync(f) });
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const f = OCR.find((x) => req.url?.split('?')[0].endsWith(carpeta + path.basename(x)));
+        if (!f) return next();
+        res.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream');
+        res.end(readFileSync(f));
+      });
+    },
+  };
+}
+
 const listar = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? listar(path.join(dir, f.name)) : [path.join(dir, f.name)]));
 
@@ -24,6 +50,7 @@ function serviceWorker(): Plugin {
       const hash = createHash('sha256').update(plantilla);
       const archivos: string[] = [];
       for (const nombre of Object.keys(bundle).sort()) {
+        if (nombre.startsWith('ocr/')) continue;
         const f = bundle[nombre];
         hash.update(nombre).update(f.type === 'chunk' ? f.code : f.source);
         archivos.push(`./${nombre}`);
@@ -36,7 +63,7 @@ function serviceWorker(): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',
-        source: plantilla.replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('= __ARCHIVOS__', `= ${JSON.stringify([...new Set(archivos)])}`),
+        source: plantilla.replace('__OCR_VERSION__', ocrVersion).replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('= __ARCHIVOS__', `= ${JSON.stringify([...new Set(archivos)])}`),
       });
     },
   };
@@ -45,8 +72,8 @@ function serviceWorker(): Plugin {
 export default defineConfig({
   root,
   base: './',
-  define: { __APP_VERSION__: JSON.stringify(version) },
-  plugins: [react(), serviceWorker()],
+  define: { __APP_VERSION__: JSON.stringify(version), __OCR_VERSION__: JSON.stringify(ocrVersion) },
+  plugins: [react(), lectorDeTexto(), serviceWorker()],
   resolve: { alias: { '@': path.join(root, 'src') } },
   build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 1500 },
   test: { environment: 'node', include: ['src/**/*.test.ts'] },

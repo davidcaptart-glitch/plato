@@ -42,6 +42,8 @@ export function useEvaluacion(hoy: DayKey): Evaluacion | undefined {
     if (!plan || !ready || !data) return undefined;
     const kcal = new Map<string, number>();
     for (const e of data) kcal.set(e.day, (kcal.get(e.day) ?? 0) + e.item.calories);
+    // Un día con calorías sin dato se queda corto: no sirve para juzgar lo que comes.
+    for (const e of data) if (e.item.sinDato?.includes('calories')) kcal.delete(e.day);
     return evaluar(plan, logs, kcal, hoy) ?? undefined;
   }, [plan, logs, ready, data, hoy]);
 }

@@ -38,6 +38,13 @@ export function useDiaryActions() {
         add(day, mealType, [makeLogItem(food, grams)], t('diary.toastAdded', { name: food.name, meal: mealLabel(mealType, lang) }));
       },
 
+      /** Varios alimentos de una vez, con un solo «Deshacer». */
+      addFoods(day: DayKey, mealType: MealType, items: Array<{ food: FoodItem; grams: number }>) {
+        items.forEach(({ food, grams }) => markRecent(uid, food, grams));
+        const n = items.length;
+        add(day, mealType, items.map(({ food, grams }) => makeLogItem(food, grams)), `${n} ${n === 1 ? 'alimento añadido' : 'alimentos añadidos'} a ${mealLabel(mealType, lang)}`);
+      },
+
       addMeal(day: DayKey, mealType: MealType, meal: Meal) {
         if (!meal.foods.length) return void toast.error(t('diary.toastEmptyMeal', { name: meal.name }));
         add(

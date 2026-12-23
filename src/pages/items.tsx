@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/PageHeader';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { AvisoAlergia } from '@/components/food/AvisoAlergia';
 import { FoodForm } from '@/components/food/FoodForm';
 import { deleteFood, searchFoods } from '@/data/foods';
 import type { FoodItem } from '@/data/types';
@@ -99,6 +100,7 @@ export default function ItemsPage() {
                       pPct >= 25 && `${pPct}% P`,
                     ].filter(Boolean).join(' · ')}
                   </span>
+                  <AvisoAlergia corto alimentos={[food]} />
                 </span>
                 <span className="whitespace-nowrap text-right text-sm tabular-nums">
                   <span className="block">{Math.round(food.nutritionalInfo.calories)} kcal</span>

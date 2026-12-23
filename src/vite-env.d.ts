@@ -6,3 +6,4 @@ interface ImportMetaEnv {
   /** Moneda por defecto de los alimentos nuevos (código de 3 letras). */
   readonly VITE_DEFAULT_CURRENCY?: string;
 }
+declare const __OCR_VERSION__: string;

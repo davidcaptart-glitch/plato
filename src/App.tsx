@@ -6,7 +6,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Spinner } from '@/components/Spinner';
 import { Button } from '@/components/ui/button';
-import { usePublicarEnergia } from '@/hooks/entrenos';
+import { useCoordinar } from '@/hooks/entrenos';
 import { usePlan } from '@/hooks/plan';
 import { onCambioExterno } from '@/lib/localApi';
 import { invalidate } from '@/lib/liveStore';
@@ -18,6 +18,7 @@ import HoyPage from '@/pages/hoy';
 import ImportPage from '@/pages/import';
 import ItemsPage from '@/pages/items';
 import MealsPage from '@/pages/meals';
+import PreguntarPage from '@/pages/preguntar';
 import ProgressPage from '@/pages/progress';
 import TaperPage from '@/pages/taper';
 
@@ -26,7 +27,7 @@ import TaperPage from '@/pages/taper';
 function Pantallas() {
   const [location] = useHashLocation();
   const { plan, error } = usePlan();
-  usePublicarEnergia(plan);
+  useCoordinar(plan);
   useEffect(() => {
     onCambioExterno(() => invalidate(() => true));
   }, []);
@@ -59,6 +60,7 @@ function Pantallas() {
           <Route path="/food" component={ItemsPage} />
           <Route path="/taper" component={TaperPage} />
           <Route path="/entrenos" component={EntrenosPage} />
+          <Route path="/preguntar" component={PreguntarPage} />
           <Route path="/ajustes" component={AjustesPage} />
           <Route path="/import" component={ImportPage} />
           <Route><Redirect to="/" replace /></Route>

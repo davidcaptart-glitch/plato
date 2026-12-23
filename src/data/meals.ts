@@ -1,6 +1,6 @@
 import { del, get, put } from '@/lib/api';
 import { mutate, setLive } from '@/lib/liveStore';
-import { costFor, emptyTotals, NUTRIENT_KEYS, newId, num, nutritionFor } from '@/lib/nutrition';
+import { costFor, newId, num, nutritionFor, sumarNutrientes } from '@/lib/nutrition';
 import { normalizeFood } from './foods';
 import { getDefaultCurrency } from '@/lib/currency';
 import type { Meal, MealFood, NutritionalInfo } from './types';
@@ -9,14 +9,10 @@ import type { Meal, MealFood, NutritionalInfo } from './types';
 // copy of the food (nutrition per 100 g) plus the amount in grams.
 
 export function mealTotals(foods: MealFood[]): { nutrition: NutritionalInfo; cost: number } {
-  const nutrition = emptyTotals();
-  let cost = 0;
-  for (const { food, quantity } of foods) {
-    const n = nutritionFor(food, quantity);
-    for (const key of NUTRIENT_KEYS) nutrition[key] += n[key];
-    cost += costFor(food, quantity);
-  }
-  return { nutrition, cost };
+  return {
+    nutrition: sumarNutrientes(foods.map(({ food, quantity }) => nutritionFor(food, quantity))),
+    cost: foods.reduce((s, { food, quantity }) => s + costFor(food, quantity), 0),
+  };
 }
 
 interface MealDoc {

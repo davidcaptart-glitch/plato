@@ -1,5 +1,8 @@
 // Datos propios de Plato: perfil, carga de entrenamiento y ajustes del cálculo.
 
+import type { Alergeno } from '@/data/alergenos';
+import type { Contornos } from './contornos';
+
 export type Objetivo = 'musculo' | 'mantener' | 'grasa';
 export type TipoRunning = 'suave' | 'duro' | 'larga';
 export type Intensidad = 'suave' | 'media' | 'dura';
@@ -54,6 +57,8 @@ export interface Perfil {
   fechaMeta?: string;
   presupuestoSemana: number;
   excluidos: string[];
+  /** Alérgenos que evita, de los 14 de la UE. */
+  alergenos: Alergeno[];
   minutosCocina: number;
   /** Días que come de táper fuera: 0 = lunes … 6 = domingo. */
   diasTaper: number[];
@@ -83,12 +88,22 @@ export interface Plan {
   /** Cambios de un día concreto; mandan sobre la semana tipo. */
   dias: Record<string, Carga>;
   sensaciones: Record<string, Sensacion>;
+  /** Contorno de cintura en centímetros, por día. */
+  cintura: Record<string, number>;
+  /** Pecho, brazo, cadera y muslo en centímetros, por día. */
+  contornos: Contornos;
+  /** Agua bebida en ml, por día. */
+  agua: Record<string, number>;
+  /** Meta de agua elegida a mano, en ml. Sin ella se usa la referencia. */
+  aguaMeta?: number;
   /** Por fecha, del más antiguo al más reciente. */
   ajustes: Ajuste[];
   /** Códigos de los alimentos favoritos. */
   favoritos: string[];
   /** Entrenos de otras apps ya respondidos (ver suite/entrenos.ts). Empiezan por su fecha. */
   entrenosVistos: string[];
+  /** Aplicar sin preguntar lo que llegue de Dominada y Zancada. */
+  entrenosSolos: boolean;
   /** Desde cuándo valen el objetivo y la regulación actuales. Vacío = desde siempre. */
   desde: string;
 }

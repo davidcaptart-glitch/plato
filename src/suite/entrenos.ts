@@ -1,15 +1,18 @@
 /*
- * Entrenos que llegan de fuera: Dominada y Zancada por el buzón, y Garmin Connect por archivo.
- * Aquí solo se leen y se proponen cambios: nada entra en el plan sin que lo aceptes.
+ * Plato coordina la suite: junta los entrenos de Dominada, Zancada y Garmin, mira si chocan y les
+ * devuelve a las dos apps una semana común. Con el plan resultante se pide el menú a Táper (taper.ts).
+ * Los cambios se proponen; solo se aplican solos si lo has elegido (plan.entrenosSolos).
  * El contrato está en docs/contrato-suite.md. Funciones puras, sin pantalla ni almacenamiento.
  */
 import { sumarDias } from '@/plan/ajuste';
-import { cargaDe, esFecha, normalizarCarga, objetivoDe, RANGOS } from '@/plan/calculo';
+import { cargaDe, esFecha, normalizarCarga, objetivoDe, RANGOS, tipoDia } from '@/plan/calculo';
 import type { Carga, Intensidad, Plan, TipoRunning } from '@/plan/tipos';
 import type { Sobre } from './buzon';
 
 export const DE_DOMINADA = 'dominada.carga.v1';
 export const DE_ZANCADA = 'zancada.carga.v1';
+export const SEMANA = 'plato.semana.v1';
+/** Lo que escribía Plato 0.4. Ninguna app llegó a leerlo: se retira. */
 export const ENERGIA = 'plato.energia.v1';
 /** Días que se miran hacia atrás (los que usa la revisión del peso) y hacia delante. */
 export const ATRAS = 21;
@@ -22,7 +25,10 @@ export interface Entreno {
   hecho: boolean;
   /** `null` = ese día no se corre. Sin el campo = no dice nada del running. */
   running?: { tipo?: TipoRunning; km: number; kcalReloj?: number } | null;
-  fuerza?: { minutos: number; estimado?: boolean; intensidad?: Intensidad };
+  /** `null` = ese día no hay fuerza. */
+  fuerza?: { minutos: number; estimado?: boolean; intensidad?: Intensidad } | null;
+  /** La sesión de fuerza trabaja las piernas. */
+  pierna?: 'si' | 'dura';
 }
 
 export interface Propuesta {
@@ -50,7 +56,9 @@ export function leerEntrenos(v: unknown): Entreno[] | null {
   for (const d of s.datos.slice(0, 400).map(objeto)) {
     if (!esFecha(d.fecha) || (d.estado !== 'realizada' && d.estado !== 'planificada')) continue;
     const base = { fecha: d.fecha, hecho: d.estado === 'realizada' };
-    if (s.esquema === DE_DOMINADA) {
+    if (s.esquema === DE_DOMINADA && d.tipo === 'descanso') {
+      out.push({ ...base, origen: 'dominada', fuerza: null });
+    } else if (s.esquema === DE_DOMINADA) {
       const series = positivo(d.seriesEfectivas, 100);
       const minutos = Math.round(positivo(d.minutos, RANGOS.minutos[1]));
       // Una sesión guardada sin ninguna serie no es un entreno.
@@ -59,7 +67,7 @@ export function leerEntrenos(v: unknown): Entreno[] | null {
         minutos: minutos || (series ? minutosDeSeries(series) : 45),
         ...(minutos ? {} : { estimado: true }),
         ...(['suave', 'media', 'dura'].includes(d.intensidad) ? { intensidad: d.intensidad as Intensidad } : {}),
-      } });
+      }, ...(d.piernaDura === true ? { pierna: 'dura' as const } : Array.isArray(d.grupos) && d.grupos.includes('pierna') ? { pierna: 'si' as const } : {}) });
     } else if (d.tipo === 'descanso') {
       out.push({ ...base, origen: 'zancada', running: null });
     } else if (['rodaje', 'series', 'tirada_larga', 'competicion'].includes(d.tipo)) {
@@ -75,7 +83,18 @@ export function leerEntrenos(v: unknown): Entreno[] | null {
 }
 
 export const claveDe = (e: Entreno) =>
-  [e.fecha, e.origen, e.hecho ? 'h' : 'p', e.running === null ? 'no' : e.running ? `${e.running.tipo}/${e.running.km}/${e.running.kcalReloj ?? 0}` : '', e.fuerza ? `${e.fuerza.minutos}/${e.fuerza.intensidad ?? ''}` : ''].join('|');
+  [e.fecha, e.origen, e.hecho ? 'h' : 'p', e.running === null ? 'no' : e.running ? `${e.running.tipo}/${e.running.km}/${e.running.kcalReloj ?? 0}` : '', e.fuerza === null ? 'no' : e.fuerza ? `${e.fuerza.minutos}/${e.fuerza.intensidad ?? ''}` : ''].join('|');
+
+/** Día y app de una clave. */
+const grupoDe = (clave: string) => clave.split('|', 2).join('|');
+/**
+ * Da por vistos esos avisos y olvida los anteriores de la misma app y día. Así, si un entreno
+ * se mueve y luego vuelve a su sitio, se propone otra vez.
+ */
+function verAvisos(vistos: readonly string[], claves: readonly string[]): string[] {
+  const grupos = new Set(claves.map(grupoDe));
+  return [...new Set([...vistos.filter((c) => !grupos.has(grupoDe(c))), ...claves])];
+}
 
 const DUREZA: TipoRunning[] = ['suave', 'larga', 'duro'];
 
@@ -101,7 +120,7 @@ function juntar(es: Entreno[]): Pick<Entreno, 'running' | 'fuerza'> {
       ...(fuerzas.some((f) => f.estimado) ? { estimado: true } : {}),
       ...(intensidad ? { intensidad } : {}),
     };
-  }
+  } else if (es.some((e) => e.fuerza === null)) out.fuerza = null;
   return out;
 }
 
@@ -110,13 +129,19 @@ const iguales = (a: Carga, b: Carga) => JSON.stringify(normalizarCarga(a)) === J
 /** Un cambio por día en el que lo de fuera no coincide con el plan. */
 export function proponer(plan: Pick<Plan, 'semana' | 'dias' | 'entrenosVistos'>, entrenos: readonly Entreno[], hoy: string): Propuesta[] {
   const vistos = new Set(plan.entrenosVistos);
-  const porDia = new Map<string, Entreno[]>();
+  const grupos = new Map<string, Entreno[]>();
   for (const e of entrenos) {
     if (e.fecha < sumarDias(hoy, -ATRAS) || e.fecha > sumarDias(hoy, ADELANTE)) continue;
     // Lo previsto que ya pasó, o lo hecho en el futuro, no dice nada.
     if (e.hecho ? e.fecha > hoy : e.fecha < hoy) continue;
-    if (e.origen !== 'garmin' && vistos.has(claveDe(e))) continue;
-    porDia.set(e.fecha, [...(porDia.get(e.fecha) ?? []), e]);
+    const g = grupoDe(claveDe(e));
+    grupos.set(g, [...(grupos.get(g) ?? []), e]);
+  }
+  const porDia = new Map<string, Entreno[]>();
+  for (const es of grupos.values()) {
+    // Si llega algo nuevo de una app, se mira todo lo suyo de ese día: una segunda sesión se suma a la primera.
+    if (es[0].origen !== 'garmin' && es.every((e) => vistos.has(claveDe(e)))) continue;
+    porDia.set(es[0].fecha, [...(porDia.get(es[0].fecha) ?? []), ...es]);
   }
   const out: Propuesta[] = [];
   for (const [fecha, todos] of [...porDia].sort(([a], [b]) => a.localeCompare(b))) {
@@ -139,7 +164,8 @@ export function proponer(plan: Pick<Plan, 'semana' | 'dias' | 'entrenosVistos'>,
           ...(running.kcalReloj ? { kcalReloj: running.kcalReloj } : !running.km && r?.kcalReloj ? { kcalReloj: r.kcalReloj } : {}),
         };
       }
-      if (fuerza) {
+      if (fuerza === null) despues.fuerza = null;
+      else if (fuerza) {
         const f = despues.fuerza;
         despues.fuerza = { minutos: fuerza.estimado && f ? f.minutos : fuerza.minutos, intensidad: fuerza.intensidad ?? f?.intensidad ?? 'media' };
       }
@@ -157,17 +183,27 @@ export function responder(plan: Plan, ps: readonly Propuesta[], aceptar: boolean
   return {
     ...plan,
     dias: aceptar ? { ...plan.dias, ...Object.fromEntries(ps.map((p) => [p.fecha, p.despues])) } : plan.dias,
-    entrenosVistos: [...new Set([...plan.entrenosVistos, ...ps.flatMap((p) => p.claves)])],
+    entrenosVistos: verAvisos(plan.entrenosVistos, ps.flatMap((p) => p.claves)),
+  };
+}
+
+/** Cambia un día a mano (`null` = volver a la semana tipo). Manda sobre lo que ya hubieran dicho las otras apps. */
+export function fijarDia(plan: Plan, fecha: string, carga: Carga | null, entrenos: readonly Entreno[]): Plan {
+  const { [fecha]: _, ...dias } = plan.dias;
+  return {
+    ...plan,
+    dias: carga ? { ...dias, [fecha]: carga } : dias,
+    entrenosVistos: verAvisos(plan.entrenosVistos, entrenos.filter((e) => e.fecha === fecha && e.origen !== 'garmin').map(claveDe)),
   };
 }
 
 /* ---------- Garmin Connect ---------- */
 
 /** Filas de un CSV, con comillas y separador «,» o «;». */
-function filas(texto: string): string[][] {
+export function filas(texto: string, separador?: string): string[][] {
   const t = texto.replace(/^\uFEFF/, '');
   const cabecera = t.split(/\r?\n/, 1)[0];
-  const sep = cabecera.split(';').length > cabecera.split(',').length ? ';' : ',';
+  const sep = separador ?? (cabecera.split(';').length > cabecera.split(',').length ? ';' : ',');
   const out: string[][] = [[]];
   let campo = '';
   let dentro = false;
@@ -244,20 +280,46 @@ export function leerGarmin(texto: string): Garmin | null {
   return out;
 }
 
-/* ---------- Lo que Plato cuenta a Dominada ---------- */
+/* ---------- La semana común: lo que Plato devuelve a Dominada y a Zancada ---------- */
 
-export type Energia = Sobre<Array<{ fecha: string; deficit: boolean }>>;
+export type Carrera = 'no' | 'suave' | 'dura' | 'larga';
+/** Qué carrera hay ese día en el plan. Una suave muy larga cuenta como larga. */
+export function carreraDe(plan: Pick<Plan, 'semana' | 'dias'>, dia: string): Carrera {
+  const c = cargaDe(plan, dia);
+  if (!c.running) return 'no';
+  if (c.running.tipo === 'duro') return 'dura';
+  return tipoDia(c) === 'duro' ? 'larga' : 'suave';
+}
+const exigente = (c: Carrera) => c === 'dura' || c === 'larga';
+/** Mejor sin pierna si ese día o el siguiente hay carrera dura o larga. */
+export const evitaPierna = (plan: Pick<Plan, 'semana' | 'dias'>, dia: string) =>
+  exigente(carreraDe(plan, dia)) || exigente(carreraDe(plan, sumarDias(dia, 1)));
 
-/** Solo dice si esos días comes menos de lo que gastas, para no apretar de más en fuerza. Sin peso ni calorías. */
-export function crearEnergia(plan: Plan, pesajes: ReadonlyArray<{ weight: number; date: number }>, hoy: string, generado: string, version: string): Energia | null {
+export interface Choque { fecha: string; carrera: string; tipo: Carrera }
+/** Días de esta semana con pierna prevista en Dominada pegada a una carrera exigente. */
+export function choques(plan: Pick<Plan, 'semana' | 'dias'>, entrenos: readonly Entreno[], hoy: string): Choque[] {
+  return entrenos
+    .filter((e) => e.origen === 'dominada' && !e.hecho && e.pierna && e.fecha >= hoy && e.fecha < sumarDias(hoy, 7) && evitaPierna(plan, e.fecha))
+    .map((e) => {
+      const carrera = exigente(carreraDe(plan, e.fecha)) ? e.fecha : sumarDias(e.fecha, 1);
+      return { fecha: e.fecha, carrera, tipo: carreraDe(plan, carrera) };
+    })
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+
+export type Semana = Sobre<Array<{ fecha: string; deficit: boolean; carrera: Carrera; evita_pierna: boolean; pierna_dura: boolean }>>;
+
+/** Desde ayer y dos semanas adelante. Sin peso, calorías ni el motivo de nada. */
+export function crearSemana(plan: Plan, entrenos: readonly Entreno[], pesajes: ReadonlyArray<{ weight: number; date: number }>, hoy: string, generado: string, version: string): Semana | null {
   const { perfil } = plan;
   if (!perfil) return null;
-  const datos = Array.from({ length: ADELANTE }, (_, i) => {
-    const fecha = sumarDias(hoy, i);
+  const dura = new Set(entrenos.filter((e) => e.hecho && e.pierna === 'dura').map((e) => e.fecha));
+  const datos = Array.from({ length: ADELANTE + 1 }, (_, i) => {
+    const fecha = sumarDias(hoy, i - 1);
     const { pasos } = objetivoDe(plan, perfil, fecha, pesajes);
     const recorte = pasos.some((p) => p.clave === 'objetivo' && p.kcal < 0);
-    const neto = pasos.reduce((s, p) => (['objetivo', 'ajuste', 'minimo'].includes(p.clave) ? s + p.kcal : s), 0);
-    return { fecha, deficit: recorte && neto < 0 };
+    const neto = pasos.reduce((t, p) => (['objetivo', 'ajuste', 'minimo'].includes(p.clave) ? t + p.kcal : t), 0);
+    return { fecha, deficit: recorte && neto < 0, carrera: carreraDe(plan, fecha), evita_pierna: evitaPierna(plan, fecha), pierna_dura: dura.has(fecha) };
   });
-  return { esquema: ENERGIA, origen: 'plato', versionApp: version, generado, desde: hoy, hasta: datos.at(-1)!.fecha, datos };
+  return { esquema: SEMANA, origen: 'plato', versionApp: version, generado, desde: datos[0].fecha, hasta: datos.at(-1)!.fecha, datos };
 }

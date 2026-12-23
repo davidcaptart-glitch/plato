@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Globe, Loader2, Plus, ScanLine, Search, Star, X } from 'lucide-react';
+import { ArrowLeft, Globe, ListPlus, Loader2, Plus, ScanLine, Search, Star, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -7,20 +7,26 @@ import { Input } from '@/components/ui/input';
 import { AmountInput, parseAmount } from '@/components/AmountInput';
 import { aTexto } from '@/components/plan/campos';
 import { MacroPills } from '@/components/diary/MacroPills';
-import { searchFoods, type FoodDraft } from '@/data/foods';
+import { saveFood, searchFoods, textoOrigen, type FoodDraft } from '@/data/foods';
+import { conGenericos, genericoDe } from '@/data/genericos';
 import { lookupBarcode, offToDraft, searchProducts, type OffProduct } from '@/data/openFoodFacts';
 import type { RecentFood } from '@/data/recentFoods';
-import type { FoodItem, Meal, MealType } from '@/data/types';
+import type { FoodItem, Meal, MealType, Nutriente } from '@/data/types';
 import { useFoods, useMeals, useRecentFoods } from '@/hooks/data';
 import { useFavoritos } from '@/hooks/plan';
 import { useDiaryActions } from '@/hooks/useDiaryActions';
 import { formatPrice } from '@/lib/currency';
 import type { DayKey } from '@/lib/dates';
 import { mealLabel, useI18n } from '@/lib/i18n';
-import { costFor, nutritionFor } from '@/lib/nutrition';
+import { cifra, costFor, nutritionFor } from '@/lib/nutrition';
+import { background } from '@/lib/notify';
 import { round } from '@/lib/format';
+import { nombresDe } from '@/reconocer/borrador';
+import { leerFrase, pareceFrase } from '@/reconocer/frase';
 import { cn } from '@/lib/utils';
+import { AvisoAlergia } from './AvisoAlergia';
 import { BarcodeScanner } from './BarcodeScanner';
+import { Describir } from './Describir';
 import { FoodForm } from './FoodForm';
 
 type PickerTarget =
@@ -30,6 +36,7 @@ type PickerTarget =
 type Step =
   | { name: 'browse' }
   | { name: 'scan' }
+  | { name: 'describir'; frase: string }
   | { name: 'amount'; food: FoodItem }
   | { name: 'create'; prefill?: Partial<FoodDraft> };
 
@@ -54,7 +61,14 @@ export function FoodPicker({
   const title = target.kind === 'diary' ? t('prevMeals.title', { meal: mealLabel(target.mealType, lang) }) : target.title;
   const lastAmount = (food: FoodItem) => recent.find((r) => r.food.barcode === food.barcode)?.lastAmount;
 
+  const usos = (codigo: string) => recent.find((r) => r.food.barcode === codigo)?.uses ?? 0;
+  /** Un genérico pasa a ser un alimento tuyo la primera vez que lo usas. */
+  const asegurar = (food: FoodItem) => {
+    if (!foods.some((f) => f.barcode === food.barcode)) background(saveFood(food).saved, t('foodForm.saveError'));
+  };
+
   const commit = (food: FoodItem, grams: number, keepOpen = false) => {
+    asegurar(food);
     if (target.kind === 'diary') actions.addFood(target.day, target.mealType, food, grams);
     else target.onSelect(food, grams);
     if (keepOpen) {
@@ -99,7 +113,7 @@ export function FoodPicker({
             </Button>
           )}
           <DialogTitle className="text-xl">
-            {step.name === 'create' ? t('picker.titleNew') : step.name === 'scan' ? t('picker.titleScan') : title}
+            {step.name === 'create' ? t('picker.titleNew') : step.name === 'scan' ? t('picker.titleScan') : step.name === 'describir' ? 'Varios alimentos' : title}
           </DialogTitle>
           <DialogDescription className="sr-only">{t('picker.desc')}</DialogDescription>
         </DialogHeader>
@@ -120,8 +134,22 @@ export function FoodPicker({
                 actions.addMeal(target.day, target.mealType, meal);
                 onClose();
               }}
+              onDescribir={(frase) => setStep({ name: 'describir', frase })}
               onScan={() => setStep({ name: 'scan' })}
               onCreate={() => setStep({ name: 'create', prefill: { name: query.trim() } })}
+            />
+          )}
+          {step.name === 'describir' && (
+            <Describir
+              inicial={step.frase}
+              foods={foods}
+              usos={usos}
+              onAdd={(items) => {
+                [...new Map(items.map((i) => [i.food.barcode, i.food])).values()].forEach(asegurar);
+                if (target.kind === 'diary') actions.addFoods(target.day, target.mealType, items);
+                else items.forEach(({ food, grams }) => target.onSelect(food, grams));
+                onClose();
+              }}
             />
           )}
           {step.name === 'scan' && <BarcodeScanner onDetected={onBarcode} onCancel={() => setStep({ name: 'browse' })} />}
@@ -139,6 +167,7 @@ export function FoodPicker({
               lastAmount={lastAmount(step.food)}
               addLabel={target.kind === 'diary' ? t('common.add') : t('picker.addToMeal')}
               onAdd={(g, keepOpen) => commit(step.food, g, keepOpen)}
+              onFavorito={() => asegurar(step.food)}
               allowContinue={target.kind === 'diary'}
             />
           )}
@@ -151,7 +180,7 @@ export function FoodPicker({
 // ---------------------------------------------------------------------------
 
 function Browse({
-  target, query, setQuery, recent, foods, onPick, onQuickAdd, onProduct, onMeal, onScan, onCreate,
+  target, query, setQuery, recent, foods, onPick, onQuickAdd, onProduct, onMeal, onDescribir, onScan, onCreate,
 }: {
   target: PickerTarget;
   query: string;
@@ -162,6 +191,7 @@ function Browse({
   onQuickAdd: (r: RecentFood) => void;
   onProduct: (p: OffProduct) => void;
   onMeal: (meal: Meal) => void;
+  onDescribir: (frase: string) => void;
   onScan: () => void;
   onCreate: () => void;
 }) {
@@ -185,10 +215,14 @@ function Browse({
     return m;
   }, [recent]);
 
+  const todos = useMemo(() => conGenericos(foods), [foods]);
+  const nombres = useMemo(() => nombresDe(foods), [foods]);
   const results = useMemo(
-    () => (deferred ? searchFoods(foods, deferred, (f) => usage.get(f.barcode) ?? 0).slice(0, 60) : []),
-    [foods, deferred, usage],
+    () => (deferred ? searchFoods(todos, deferred, (f) => usage.get(f.barcode) ?? 0).slice(0, 60) : []),
+    [todos, deferred, usage],
   );
+  const trozos = useMemo(() => (deferred ? leerFrase(deferred, nombres) : []), [deferred, nombres]);
+  const frase = pareceFrase(trozos);
 
   const searchOnline = async () => {
     const term = query.trim();
@@ -215,7 +249,7 @@ function Browse({
 
   return (
     <div className="space-y-3">
-      <div className="sticky top-0 z-10 flex gap-2 bg-background pb-1">
+      <div className="sticky top-0 z-10 flex gap-2 bg-white pb-1">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -223,7 +257,9 @@ function Browse({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && results[0]) onPick(results[0]);
+              if (e.key !== 'Enter') return;
+              if (results[0]) onPick(results[0]);
+              else if (frase) onDescribir(query.trim());
             }}
             placeholder={t('picker.searchPlaceholder')}
             className="h-11 pl-9 pr-9 text-base"
@@ -252,13 +288,18 @@ function Browse({
 
       {deferred ? (
         <>
+          {frase && (
+            <Button className="h-auto min-h-11 w-full whitespace-normal py-2" onClick={() => onDescribir(query.trim())}>
+              <ListPlus /> Leer {trozos.length === 1 ? 'la cantidad' : `los ${trozos.length} alimentos`}
+            </Button>
+          )}
           {results.length > 0 ? (
             <List>
               {results.map((food) => (
                 <FoodLine key={food.barcode} food={food} onClick={() => onPick(food)} />
               ))}
             </List>
-          ) : (
+          ) : !frase && (
             <p className="py-3 text-center text-sm text-muted-foreground">{t('picker.noMatch')}</p>
           )}
 
@@ -273,8 +314,8 @@ function Browse({
                 <List>
                   {off.items.map((p) => (
                     <button key={p.barcode} type="button" onClick={() => onProduct(p)} className={lineClass}>
-                      <LineText title={p.name} subtitle={p.brand} />
-                      <span className="whitespace-nowrap text-sm text-muted-foreground">{Math.round(p.nutritionalInfo.calories)} kcal/100g</span>
+                      <LineText title={p.name} subtitle={p.brand} alimentos={[p]} />
+                      <span className="whitespace-nowrap text-sm text-muted-foreground">{cifra(p.nutritionalInfo, 'calories')} kcal/100g</span>
                     </button>
                   ))}
                 </List>
@@ -293,6 +334,9 @@ function Browse({
         </>
       ) : (
         <>
+          <Button variant="outline" className="h-11 w-full" onClick={() => onDescribir('')}>
+            <ListPlus /> Escribir o dictar varios
+          </Button>
           <div className="flex flex-wrap gap-1.5">
             <Chip active={effectiveTab === 'recent'} onClick={() => setTab('recent')} disabled={!recent.length}>{t('picker.tabRecent')}</Chip>
             <Chip active={effectiveTab === 'favoritos'} onClick={() => setTab('favoritos')}>Favoritos</Chip>
@@ -321,7 +365,7 @@ function Browse({
               <List>
                 {meals.map((meal) => (
                   <button key={meal.id} type="button" onClick={() => onMeal(meal)} className={lineClass}>
-                    <LineText title={meal.name} subtitle={`${meal.foods.length} ${meal.foods.length === 1 ? t('meals.itemSingular') : t('meals.itemPlural')}`} />
+                    <LineText title={meal.name} subtitle={`${meal.foods.length} ${meal.foods.length === 1 ? t('meals.itemSingular') : t('meals.itemPlural')}`} alimentos={meal.foods.map((f) => f.food)} />
                     <span className="whitespace-nowrap text-sm text-muted-foreground tabular-nums">
                       {Math.round(meal.totalNutrition.calories)} kcal
                     </span>
@@ -357,7 +401,7 @@ function FilaRapida({ r, onPick, onQuickAdd }: { r: RecentFood; onPick: (food: F
   return (
     <div className="flex items-center gap-2">
       <button type="button" onClick={() => onPick(r.food)} className={cn(lineClass, 'min-w-0 flex-1')}>
-        <LineText title={r.food.name} subtitle={r.food.brand} />
+        <LineText title={r.food.name} subtitle={r.food.brand} alimentos={[r.food]} />
         <span className="whitespace-nowrap text-right text-sm text-muted-foreground tabular-nums">
           {round(amount, 1)} g<br />
           {Math.round(nutritionFor(r.food, amount).calories)} kcal
@@ -378,12 +422,13 @@ function FilaRapida({ r, onPick, onQuickAdd }: { r: RecentFood; onPick: (food: F
 }
 
 function AmountStep({
-  food, lastAmount, addLabel, onAdd, allowContinue,
+  food, lastAmount, addLabel, onAdd, onFavorito, allowContinue,
 }: {
   food: FoodItem;
   lastAmount?: number;
   addLabel: string;
   onAdd: (grams: number, keepOpen: boolean) => void;
+  onFavorito: () => void;
   allowContinue: boolean;
 }) {
   const { t } = useI18n();
@@ -393,8 +438,12 @@ function AmountStep({
   const grams = parseAmount(amount);
   const n = nutritionFor(food, grams);
   const per100 = food.nutritionalInfo;
+  const por100 = (k: Nutriente) => (per100.sinDato?.includes(k) ? '?' : aTexto(per100[k]));
+  const generico = genericoDe(food.barcode);
   const presets = [
     ...(lastAmount ? [{ label: `${round(lastAmount, 1)} g · ${t('picker.last')}`, value: lastAmount }] : []),
+    // Medidas caseras: son aproximadas, y así se dice.
+    ...Object.entries(generico?.medidas ?? {}).filter(([k]) => k !== 'r').slice(0, 4).map(([k, g]) => ({ label: `1 ${k === 'u' ? 'unidad' : k} ≈ ${round(g, 1)} g`, value: g })),
     { label: `${round(food.servingSize, 1)} g · ${t('picker.portion')}`, value: food.servingSize },
     { label: '50 g', value: 50 },
     { label: '100 g', value: 100 },
@@ -407,21 +456,24 @@ function AmountStep({
       <div>
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-lg font-semibold leading-snug">{food.name}</h3>
-          <Button variant="ghost" size="icon" className="-mt-1.5 h-10 w-10 flex-none" aria-label="Favorito" aria-pressed={favorito} onClick={() => alternar(food.barcode)}>
+          <Button variant="ghost" size="icon" className="-mt-1.5 h-10 w-10 flex-none" aria-label="Favorito" aria-pressed={favorito} onClick={() => { onFavorito(); alternar(food.barcode); }}>
             <Star className={cn('h-5 w-5', favorito && 'fill-amber-400 text-amber-500')} />
           </Button>
         </div>
         <p className="text-sm text-muted-foreground">
-          {[food.brand, `${t('picker.per100g')}: ${Math.round(per100.calories)} kcal · P ${aTexto(per100.protein)} · H ${aTexto(per100.carbs)} · G ${aTexto(per100.fat)}`]
+          {[food.brand, `${t('picker.per100g')}: ${Math.round(per100.calories)} kcal · P ${por100('protein')} · H ${por100('carbs')} · G ${por100('fat')}`]
             .filter(Boolean)
             .join(' — ')}
         </p>
+        <p className="text-xs text-muted-foreground">Fuente: {textoOrigen(food.origen)}{generico?.nota && ` (${generico.nota})`}</p>
       </div>
+
+      <AvisoAlergia alimentos={[food]} />
 
       <AmountInput value={amount} onChange={setAmount} unit={food.servingUnit} presets={presets} onSubmit={() => grams > 0 && onAdd(grams, false)} />
 
       <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3">
-        <MacroPills calories={n.calories} protein={n.protein} carbs={n.carbs} fat={n.fat} />
+        <MacroPills n={n} />
         <span className="whitespace-nowrap text-sm font-medium text-gray-700 tabular-nums">
           {formatPrice(costFor(food, grams), food.price.currency)}
         </span>
@@ -453,11 +505,12 @@ function List({ children }: { children: React.ReactNode }) {
   return <div className="divide-y divide-gray-100 rounded-xl border border-gray-100">{children}</div>;
 }
 
-function LineText({ title, subtitle }: { title: string; subtitle?: string }) {
+function LineText({ title, subtitle, alimentos }: { title: string; subtitle?: string; alimentos: FoodItem[] | OffProduct[] }) {
   return (
     <span className="min-w-0">
       <span className="block truncate font-medium">{title}</span>
       {subtitle && <span className="block truncate text-sm text-muted-foreground">{subtitle}</span>}
+      <AvisoAlergia corto alimentos={alimentos} />
     </span>
   );
 }
@@ -465,7 +518,7 @@ function LineText({ title, subtitle }: { title: string; subtitle?: string }) {
 function FoodLine({ food, onClick }: { food: FoodItem; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className={lineClass}>
-      <LineText title={food.name} subtitle={food.brand} />
+      <LineText title={food.name} subtitle={food.brand || (food.origen?.base === 'usda' ? 'Genérico' : undefined)} alimentos={[food]} />
       <span className="whitespace-nowrap text-sm text-muted-foreground tabular-nums">
         {Math.round(food.nutritionalInfo.calories)} kcal/100g
       </span>

@@ -4,6 +4,10 @@ import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Toolt
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChartTooltip } from '@/components/progress/ChartTooltip';
+import { CinturaCard } from '@/components/progress/CinturaCard';
+import { ContornosCard } from '@/components/progress/ContornosCard';
+import { MicrosCard } from '@/components/progress/MicrosCard';
+import { AguaResumen } from '@/components/plan/Agua';
 import { CosteSemanal } from '@/components/progress/CosteSemanal';
 import { RevisionSemanal } from '@/components/plan/AjusteSemanal';
 import { SensacionesResumen } from '@/components/plan/Sensaciones';
@@ -89,6 +93,8 @@ export default function ProgressPage() {
   const today = useHoy();
   const { data, ready } = useRange(addDays(today, -(days - 1)), today);
   const s = useMemo(() => summarize(data, today, days), [data, today, days]);
+  const pasados = (data ?? []).filter((e) => e.day !== today);
+  const sinFibra = pasados.filter((e) => e.item.sinDato?.includes('fiber')).length;
   const objetivos = useObjetivos(useMemo(() => s.series.map((d) => d.day), [s]));
   // El objetivo cambia cada día con la carga: se compara con la media de los días registrados.
   const goal = useMemo(() => {
@@ -218,11 +224,18 @@ export default function ProgressPage() {
                   </div>
                 ))}
               </dl>
+              {sinFibra > 0 && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  A {sinFibra} de {pasados.length} alimentos les falta el dato de fibra: la media real puede ser mayor.
+                </p>
+              )}
               <p className="mt-3 text-xs text-muted-foreground">
                 {t('progress.basedOnDays', { n: s.completeDays, dayWord: s.completeDays === 1 ? t('progress.daySingular') : t('progress.dayPlural') })}
               </p>
             </section>
           )}
+
+          {s.completeDays > 0 && <MicrosCard registros={data ?? []} hoy={today} />}
 
           {s.topFoods.length > 0 && (
             <div className="grid gap-4 md:grid-cols-2">
@@ -234,6 +247,9 @@ export default function ProgressPage() {
       )}
 
       <WeightCard />
+      <CinturaCard hoy={today} />
+      <ContornosCard hoy={today} />
+      <AguaResumen dias={s.series.map((d) => d.day)} hoy={today} />
       <CosteSemanal hoy={today} />
       <SensacionesResumen dias={s.series.map((d) => d.day)} />
     </div>

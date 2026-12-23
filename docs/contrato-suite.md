@@ -1,14 +1,24 @@
 # Contrato de datos de Plato con la suite
 
-Plato funciona solo. Si otra app de la suite está en el mismo móvil, se pasan resúmenes sin cuenta ni servidor. Usa el mismo buzón que describe Dominada en su `docs/contrato.md`.
+Cada app funciona sola. Si hay varias en el mismo móvil, **Plato las coordina**, sin cuenta ni servidor:
+
+```
+Zancada ──carreras──▶         ──orden──▶ Táper
+                      Plato
+Dominada ──fuerza───▶         ◀──menú───
+   ▲                    │
+   └── semana común ────┴──▶ Zancada
+```
+
+Las demás solo hablan con Plato, nunca entre ellas. Plato junta los entrenos, detecta si chocan, les devuelve una semana común y pide a Táper el menú que toca.
 
 | Mensaje | Escribe | Lee | Estado |
 |---|---|---|---|
 | `plato.orden.v1` | Plato | Táper | Hecho (Plato 0.3, Táper v124) |
 | `taper.menu.v1` | Táper | Plato | Hecho (Táper v124, Plato 0.3) |
-| `plato.energia.v1` | Plato | Dominada | Plato lo escribe (0.4). Falta que Dominada lo lea |
-| `dominada.carga.v1` | Dominada | Plato | Plato lo lee (0.4). Falta que Dominada lo envíe |
-| `zancada.carga.v1` | Zancada | Plato | Plato lo lee (0.4). Falta que Zancada lo envíe |
+| `plato.semana.v1` | Plato | Dominada y Zancada | Hecho (Plato 0.5, Dominada 6, Zancada 4) |
+| `dominada.carga.v1` | Dominada | Plato | Hecho (Dominada 6) |
+| `zancada.carga.v1` | Zancada | Plato | Hecho (Zancada 4) |
 | `objetivo.meta.v1` | Objetivo | Plato | Propuesta: la app Objetivo aún no existe |
 
 ## Reglas
@@ -16,10 +26,10 @@ Plato funciona solo. Si otra app de la suite está en el mismo móvil, se pasan 
 1. **Transporte A, mismo dominio.** Base IndexedDB `suite`, almacén `buzon`, clave = `esquema`. Se abre sin número de versión y se cierra al terminar, para no bloquear a las demás.
 2. **Transporte B, archivo.** El mismo documento en un `.json`. Hace falta entre móviles distintos y en iPhone, donde cada app instalada guarda sus datos aparte. Al abrir un archivo, la app lo deja en su buzón tal cual.
 3. Cada app escribe solo sus claves. La única excepción es la regla 2.
-4. **Ni peso ni salud.** Plato manda lo que hay que comer, nunca por qué.
+4. **Ni peso ni motivos.** Plato manda lo que hay que comer y lo que no puede llevar, nunca por qué. Los alérgenos del perfil son un dato de salud: van en `excluidos` sin distinguirse de los gustos, y solo salen del móvil si tú envías el archivo.
 5. Quien recibe valida todo: lo que no entiende lo ignora y los números van acotados.
 6. Un cambio incompatible sube la versión del esquema.
-7. **Nada cambia sin que la persona lo acepte** en la app que recibe.
+7. **Nada cambia sin que la persona lo acepte** en la app que recibe. En Plato puede elegir que los entrenos entren solos.
 
 El sobre es común: `esquema`, `origen`, `versionApp`, `generado` (instante ISO, identifica el envío), `desde`, `hasta` y `datos`.
 
@@ -33,7 +43,7 @@ Catorce días desde el del envío. `datos`:
 | `dias[]` | `fecha`, `tipo` (`descanso`, `fuerza`, `suave`, `duro`), `kcal`, `proteina_g`, `hidratos_g`, `grasa_g` del día entero, `comidas[]` y `notas[]` |
 | `dias[].comidas[]` | `momento` (`comida` o `cena`), `taper`, `kcal`, `proteina_g`, `proteina_min_g`, `hidratos_g`, `grasa_g`, `coste_max_eur` (o `null`) |
 | `presupuesto.semana_eur` | Para una persona y todas sus comidas. `null` = sin límite |
-| `excluidos[]` | Lo que no come, con sus palabras |
+| `excluidos[]` | Lo que no come: los nombres de sus alérgenos (`lácteos`, `frutos de cáscara`…) y otros alimentos, con sus palabras. Táper los busca en el nombre y en los alérgenos de cada ingrediente |
 | `cocina.minutos_dia` | Tiempo que quiere cocinar |
 | `tapers_fuera[]` | Fechas en que come de táper |
 | `prioridad[]` | Qué manda si no cabe todo |
@@ -77,11 +87,11 @@ Si se pasa de precio, Plato manda otra ronda: baja el tope por plato, quita un 5
 
 ## `dominada.carga.v1` y `zancada.carga.v1`: qué he entrenado
 
-`datos` es una lista con una entrada por entreno. Los campos son los que define Dominada en su contrato. Plato usa estos:
+`datos` es una lista con una entrada por entreno. Van 28 días atrás y 14 adelante, y se reescriben al cambiar. Plato usa estos campos:
 
 | App | Campos que usa | Campos añadidos, opcionales |
 |---|---|---|
-| Dominada | `fecha`, `estado`, `seriesEfectivas`, `intensidad` | `minutos` de la sesión |
+| Dominada | `fecha`, `estado`, `tipo` (`fuerza` o `descanso`), `seriesEfectivas`, `intensidad`, `grupos`, `piernaDura` | `minutos` de la sesión |
 | Zancada | `fecha`, `estado`, `tipo`, `intensidad` | `km`, y `kcal` si hay reloj |
 
 - **Sin `minutos`,** Plato calcula 2 min 45 s por serie más 5 de calentamiento. Si ese día ya tenías minutos puestos, los conserva.
@@ -90,9 +100,9 @@ Si se pasa de precio, Plato manda otra ronda: baja el tope por plato, quita un 5
 - **Fechas:** 21 días atrás y 14 adelante. Lo `planificada` que ya pasó no cuenta, y lo `realizada` manda sobre lo previsto.
 - Varios entrenos de la misma app en un día se suman.
 
-Plato compara con el plan y propone el cambio en **Hoy › Entrenos por revisar**. Lo que respondes no se vuelve a preguntar, salvo que el entreno cambie. Si aceptas un entreno previsto y luego la app lo mueve de día, el día antiguo se corrige a mano.
+Plato compara con el plan y propone el cambio en **Hoy › Entrenos por revisar**. Lo que respondes no se vuelve a preguntar, salvo que el entreno cambie.
 
-**Zancada:** su propuesta hablaba de `localStorage`. Para la suite vale el buzón, igual que en las demás.
+Los días previstos de descanso también van (`tipo: "descanso"`): así, si una sesión se mueve de día, el antiguo se corrige.
 
 ## Garmin
 
@@ -106,9 +116,27 @@ Plato no se conecta a Garmin. Lee la lista de actividades que exporta Garmin Con
 
 También se pueden escribir a mano las kcal del reloj al cambiar un día.
 
-## `plato.energia.v1`: si estoy en déficit
+## `plato.semana.v1`: la semana común
 
-`datos` es una lista de 14 días con `fecha` y `deficit` (sí o no). Hay déficit solo si el objetivo es perder grasa y ese día se recorta de verdad: no lo hay con aviso de salud o peso bajo. No lleva peso, calorías ni el motivo. Se reescribe al cambiar, y se borra con «Borrar todos mis datos».
+`datos` va de ayer a 13 días después, con un elemento por día:
+
+| Campo | Significado |
+|---|---|
+| `fecha` | |
+| `carrera` | `no`, `suave`, `dura` o `larga`. Una suave de 15 km o más cuenta como larga |
+| `evita_pierna` | Ese día o el siguiente hay carrera dura o larga |
+| `pierna_dura` | Ese día se hizo pierna fuerte en Dominada |
+| `deficit` | Se come menos de lo que se gasta para perder grasa. Nunca con aviso de salud o peso bajo |
+
+No lleva peso, calorías ni el motivo. Sustituye a `plato.energia.v1`, que solo escribió Plato 0.4 y nadie leyó.
+
+**Qué hace cada app:**
+
+- **Dominada,** si toca pierna con `evita_pierna`, ofrece dejarla para otro día. Al aceptar, en cuerpo completo quita la pierna de hoy; en la rotación de 4 o más días hace la sesión siguiente y pierna queda pendiente. No lo ofrece si hace más de 8 días que no entrenas pierna.
+- **Dominada,** con `deficit`, progresa con más calma: «Fácil» suma como «En plan» y la descarga llega una sesión antes.
+- **Zancada** avisa si hoy tocan series o tirada larga y ayer hubo `pierna_dura`. Solo aconseja: su plan no cambia.
+
+La carrera manda sobre la pierna porque el plan de Zancada tiene fecha y el de Dominada se puede mover.
 
 ## `objetivo.meta.v1`: propuesta
 

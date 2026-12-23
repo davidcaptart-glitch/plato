@@ -1,6 +1,6 @@
 /*
  * Buzón de la suite: base IndexedDB «suite», almacén «buzon», una clave por esquema.
- * Es el mismo que describe Dominada. Cada app escribe solo sus claves y lee las de las demás.
+ * Plato es el centro: las demás apps escriben sus claves y leen solo las de Plato.
  * El contrato está en docs/contrato-suite.md.
  */
 

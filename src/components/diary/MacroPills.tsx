@@ -1,4 +1,6 @@
+import type { NutritionalInfo } from '@/data/types';
 import { useI18n } from '@/lib/i18n';
+import { cifra } from '@/lib/nutrition';
 import { cn } from '@/lib/utils';
 
 export const MACRO_COLORS = {
@@ -26,15 +28,13 @@ export function NeutralPill({ children, className, title }: { children: string; 
   );
 }
 
-/** "455 kcal [28g] [64g] [8g] ([15g])" – the compact macro row used across the app. */
+/** "455 kcal [28g] [64g] [8g] ([15g])" – the compact macro row used across the app. «≥» y «?» = faltan datos. */
 export function MacroPills({
-  calories, protein, carbs, fat, fiber, className, size = 'md',
+  n, fibra, className, size = 'md',
 }: {
-  calories: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  fiber?: number;
+  n: NutritionalInfo;
+  /** Enseña también la fibra. */
+  fibra?: boolean;
   className?: string;
   size?: 'sm' | 'md';
 }) {
@@ -43,20 +43,20 @@ export function MacroPills({
   return (
     <div className={cn('flex flex-wrap items-center', size === 'sm' ? 'gap-1' : 'gap-1.5', className)}>
       <span className={cn(pill, s, 'whitespace-nowrap border border-gray-300 bg-gray-50 text-gray-700')}>
-        {Math.round(calories)} kcal
+        {cifra(n, 'calories')} kcal
       </span>
       <span className={cn(pill, s, 'whitespace-nowrap text-white')} style={{ background: MACRO_COLORS.protein, ...shadow }} title={t('macro.protein')}>
-        {Math.round(protein)}g
+        {cifra(n, 'protein')}g
       </span>
       <span className={cn(pill, s, 'whitespace-nowrap text-white')} style={{ background: MACRO_COLORS.carbs, ...shadow }} title={t('macro.carbs')}>
-        {Math.round(carbs)}g
+        {cifra(n, 'carbs')}g
       </span>
       <span className={cn(pill, s, 'whitespace-nowrap text-white')} style={{ background: MACRO_COLORS.fat, ...shadow }} title={t('macro.fat')}>
-        {Math.round(fat)}g
+        {cifra(n, 'fat')}g
       </span>
-      {fiber !== undefined && (
+      {fibra && (
         <span className={cn(pill, s, 'whitespace-nowrap text-white')} style={{ background: MACRO_COLORS.fiber, ...shadow }} title={t('macro.fiber')}>
-          {Math.round(fiber)}g
+          {cifra(n, 'fiber')}g
         </span>
       )}
     </div>

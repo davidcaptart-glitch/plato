@@ -5,14 +5,7 @@ import { normalizarCarga, RANGOS } from '@/plan/calculo';
 import type { Carga, Intensidad, TipoRunning } from '@/plan/tipos';
 import { aNumero, aTexto, Campo, Opciones } from './campos';
 
-const NOMBRE_RUNNING: Record<TipoRunning, string> = { suave: 'suaves', duro: 'duros', larga: 'de tirada larga' };
-
-export function textoCarga(c: Carga): string {
-  const partes: string[] = [];
-  if (c.running) partes.push(c.running.km > 0 ? `${aTexto(c.running.km)} km ${NOMBRE_RUNNING[c.running.tipo]}` : `Running, ${c.running.kcalReloj} kcal`);
-  if (c.fuerza) partes.push(`${aTexto(c.fuerza.minutos)} min de fuerza`);
-  return partes.join(' + ') || 'Descanso';
-}
+export { textoCarga } from '@/plan/textoCarga';
 
 /** Editor de la carga de un día, sea de la semana tipo o de una fecha concreta. */
 export function CargaDialog({

@@ -51,7 +51,7 @@ export default function DiaryPage() {
 
       {ready && objetivo ? (
         <section className="mb-4 rounded-2xl bg-white p-4 shadow-sm" aria-label="Resumen del día">
-          <ResumenDia objetivo={objetivo} comido={view.nutrition} />
+          <ResumenDia objetivo={objetivo} dia={view} />
         </section>
       ) : (
         <Skeleton className="mb-4 h-[180px] rounded-2xl bg-white/70" />

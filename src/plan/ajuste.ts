@@ -34,6 +34,7 @@ const n = (dia: string) => {
   return Math.round(Date.UTC(a, m - 1, d) / 86_400_000);
 };
 export const sumarDias = (dia: string, k: number) => new Date((n(dia) + k) * 86_400_000).toISOString().slice(0, 10);
+export const diasEntre = (a: string, b: string) => n(b) - n(a);
 const diaLocal = (ms: number) => {
   const f = new Date(ms);
   return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;

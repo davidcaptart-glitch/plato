@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { MacroPills } from '@/components/diary/MacroPills';
+import { AvisoAlergia } from '@/components/food/AvisoAlergia';
 import { FoodPicker } from '@/components/food/FoodPicker';
 import { mealTotals, saveMeal } from '@/data/meals';
 import type { Meal, MealFood } from '@/data/types';
@@ -121,10 +122,12 @@ export function MealEditor({ meal, onClose }: { meal: Meal | null; onClose: () =
 
           {foods.length > 0 && (
             <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3">
-              <MacroPills calories={totals.nutrition.calories} protein={totals.nutrition.protein} carbs={totals.nutrition.carbs} fat={totals.nutrition.fat} fiber={totals.nutrition.fiber} size="sm" />
+              <MacroPills n={totals.nutrition} fibra size="sm" />
               <span className="whitespace-nowrap text-sm font-medium text-gray-700 tabular-nums">{formatPrice(totals.cost, currency)}</span>
             </div>
           )}
+
+          <AvisoAlergia alimentos={foods.map((f) => f.food)} />
 
           <div className="flex gap-2">
             <Button variant="outline" className="h-12" onClick={onClose}>{t('common.cancel')}</Button>
@@ -139,7 +142,7 @@ export function MealEditor({ meal, onClose }: { meal: Meal | null; onClose: () =
             kind: 'select',
             title: t('mealEditor.addIngredient'),
             onSelect: (food, quantity) =>
-              setFoods((prev) => [...prev, { food, quantity, text: String(round(quantity, 1)), key: `${food.barcode}-${Date.now()}` }]),
+              setFoods((prev) => [...prev, { food, quantity, text: String(round(quantity, 1)), key: `${food.barcode}-${Date.now()}-${prev.length}` }]),
           }}
           onClose={() => setPicking(false)}
         />

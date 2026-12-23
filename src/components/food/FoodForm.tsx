@@ -1,19 +1,23 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Loader2, ScanLine, Trash2 } from 'lucide-react';
+import { Loader2, RefreshCw, ScanLine, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { saveFood, type FoodDraft } from '@/data/foods';
+import { saveFood, textoOrigen, type FoodDraft } from '@/data/foods';
 import { lookupBarcode, offToDraft } from '@/data/openFoodFacts';
-import type { FoodItem } from '@/data/types';
+import { leerAlergenosAlimento, type AlergenosAlimento } from '@/data/alergenos';
+import type { FoodItem, Nutriente, Origen } from '@/data/types';
 import { useFoods } from '@/hooks/data';
 import { formatPrice, getDefaultCurrency, rememberCurrency } from '@/lib/currency';
 import { useI18n } from '@/lib/i18n';
-import { caloriesFromMacros, num } from '@/lib/nutrition';
+import { caloriesFromMacros, leerNutrientes, NUTRIENT_KEYS, num } from '@/lib/nutrition';
 import { background } from '@/lib/notify';
 import { round } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { CampoAlergenos, SIN_ALERGENOS } from './CampoAlergenos';
 import { BarcodeScanner } from './BarcodeScanner';
+import { LeerEtiqueta } from './LeerEtiqueta';
+import type { Etiqueta } from '@/reconocer/etiqueta';
 
 type Fields = Record<
   'barcode' | 'name' | 'brand' | 'totalWeight' | 'price' | 'currency' | 'store' | 'servingSize' |
@@ -26,6 +30,7 @@ const parse = (s: string) => num(s.replace(',', '.'));
 
 function toFields(f?: Partial<FoodDraft> | null): Fields {
   const n = f?.nutritionalInfo;
+  const valor = (k: Nutriente) => (!n || n.sinDato?.includes(k) ? '' : str(n[k]));
   return {
     barcode: f?.barcode ?? '',
     name: f?.name ?? '',
@@ -35,13 +40,13 @@ function toFields(f?: Partial<FoodDraft> | null): Fields {
     currency: f?.price?.currency || getDefaultCurrency(),
     store: f?.price?.store ?? '',
     servingSize: str(f?.servingSize ?? 100),
-    calories: n ? str(n.calories) : '',
-    protein: n ? str(n.protein) : '',
-    carbs: n ? str(n.carbs) : '',
-    fat: n ? str(n.fat) : '',
-    fiber: n ? str(n.fiber) : '',
-    sugar: n ? str(n.sugar) : '',
-    sodium: n ? str(n.sodium) : '',
+    calories: valor('calories'),
+    protein: valor('protein'),
+    carbs: valor('carbs'),
+    fat: valor('fat'),
+    fiber: valor('fiber'),
+    sugar: valor('sugar'),
+    sodium: valor('sodium'),
   };
 }
 
@@ -64,10 +69,35 @@ export function FoodForm({
   const { foods } = useFoods();
   const [editing, setEditing] = useState<FoodItem | null>(existing ?? null);
   const [f, setF] = useState<Fields>(() => toFields(existing ?? prefill));
+  const [alergenos, setAlergenos] = useState<AlergenosAlimento>((existing ?? prefill)?.alergenos ?? SIN_ALERGENOS);
+  /** De dónde salió lo que hay en pantalla, para saber si luego se cambia a mano. */
+  const [base, setBase] = useState<{ origen?: Origen; f: Fields; alergenos: AlergenosAlimento }>(() => ({
+    origen: existing ? existing.origen : prefill?.origen ?? { base: 'manual' }, f, alergenos,
+  }));
+  const cargar = (campos: Fields, food: Partial<FoodDraft>) => {
+    const a = food.alergenos ?? SIN_ALERGENOS;
+    setF(campos);
+    setAlergenos(a);
+    setDudosos([]);
+    setBase({ origen: food.origen, f: campos, alergenos: a });
+  };
   const [scanning, setScanning] = useState(false);
   const [looking, setLooking] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
-  const set = (key: keyof Fields) => (e: React.ChangeEvent<HTMLInputElement>) => setF((p) => ({ ...p, [key]: e.target.value }));
+  const set = (key: keyof Fields) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setF((p) => ({ ...p, [key]: e.target.value }));
+    setDudosos((d) => d.filter((k) => k !== key));
+  };
+  /** Valores leídos en una foto que conviene mirar. */
+  const [dudosos, setDudosos] = useState<Nutriente[]>([]);
+  const aviso = (k: Nutriente) => (dudosos.includes(k) ? 'Comprueba' : undefined);
+  const marca = (k: Nutriente) => (dudosos.includes(k) ? 'border-amber-500 ring-1 ring-amber-500' : undefined);
+  const deFoto = (e: Etiqueta) => {
+    const campos = { ...f, ...Object.fromEntries(Object.entries(e.valores).map(([k, v]) => [k, str(v)])) };
+    setF(campos);
+    setDudosos(e.por100 ? e.dudosos : (Object.keys(e.valores) as Nutriente[]));
+    setBase((b) => ({ ...b, origen: { base: 'etiqueta', consultado: Date.now() }, f: campos }));
+  };
 
   const macroKcal = caloriesFromMacros({ protein: parse(f.protein), carbs: parse(f.carbs), fat: parse(f.fat) });
   const costPer100 = parse(f.totalWeight) > 0 ? (parse(f.price) / parse(f.totalWeight)) * 100 : null;
@@ -86,18 +116,37 @@ export function FoodForm({
     if (known) {
       toast.info(t('foodForm.alreadyInItems', { name: known.name }));
       setEditing(known);
-      setF(toFields(known));
+      cargar(toFields(known), known);
       return;
     }
     setLooking(true);
     try {
       const product = await lookupBarcode(code);
       if (product) {
-        setF((p) => ({ ...toFields(offToDraft(product)), price: p.price, store: p.store, currency: p.currency }));
+        const draft = offToDraft(product);
+        cargar({ ...toFields(draft), price: f.price, store: f.store, currency: f.currency }, draft);
         toast.success(t('foodForm.filledOff'));
       } else {
+        setBase((b) => ({ ...b, origen: { base: 'manual' } }));
         toast.info(t('foodForm.notFoundOff'));
       }
+    } catch {
+      toast.error(t('picker.offError'));
+    } finally {
+      setLooking(false);
+    }
+  };
+
+  /** Vuelve a pedir la ficha de un alimento guardado: precio, tienda, nombre y ración no se tocan. */
+  const actualizar = async (code: string) => {
+    setLooking(true);
+    try {
+      const product = await lookupBarcode(code);
+      if (!product) return void toast.info(t('foodForm.notFoundOff'));
+      const nuevo = toFields(offToDraft(product));
+      const campos = { ...f, ...Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, nuevo[k]])) };
+      cargar(campos, product);
+      toast.success('Datos actualizados. Revísalos y guarda.');
     } catch {
       toast.error(t('picker.offError'));
     } finally {
@@ -113,6 +162,10 @@ export function FoodForm({
     }
     const barcode = editing?.barcode || f.barcode.trim() || `manual-${Date.now()}`;
     const previous = editing ?? foods.find((x) => x.barcode === barcode) ?? null;
+    const cambiado = NUTRIENT_KEYS.some((k) => f[k] !== base.f[k]) || JSON.stringify(leerAlergenosAlimento(alergenos)) !== JSON.stringify(leerAlergenosAlimento(base.alergenos));
+    const origen = (base.origen?.base === 'off' || base.origen?.base === 'usda') && cambiado ? { ...base.origen, editado: true } : base.origen;
+    const dato = (s: string) => s.trim().replace(',', '.');
+    const sinMacros = !f.protein.trim() || !f.carbs.trim() || !f.fat.trim();
     const draft: FoodDraft = {
       barcode,
       name: f.name.trim(),
@@ -126,19 +179,15 @@ export function FoodForm({
         store: f.store.trim(),
         date: previous && previous.price.amount === parse(f.price) ? previous.price.date : Date.now(),
       },
-      nutritionalInfo: {
-        calories: f.calories.trim() === '' ? round(macroKcal) : parse(f.calories),
-        protein: parse(f.protein),
-        carbs: parse(f.carbs),
-        fat: parse(f.fat),
-        fiber: parse(f.fiber),
-        sugar: parse(f.sugar),
-        sodium: parse(f.sodium),
-      },
-      source: prefill?.source ?? previous?.source ?? (f.barcode ? 'api' : 'manual'),
-      ...(prefill?.openFoodFactsId || previous?.openFoodFactsId
-        ? { openFoodFactsId: prefill?.openFoodFactsId || previous?.openFoodFactsId }
-        : {}),
+      // Lo que se deja en blanco es «sin dato». Las calorías salen de los macros, si están los tres.
+      nutritionalInfo: leerNutrientes({
+        ...Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, dato(f[k])])),
+        ...(f.calories.trim() === '' ? { calories: round(macroKcal), sinDato: sinMacros ? ['calories'] : [] } : {}),
+      }),
+      source: origen?.base === 'off' ? 'api' : origen ? 'manual' : previous?.source ?? 'manual',
+      ...(origen?.base === 'off' && origen.id ? { openFoodFactsId: origen.id } : {}),
+      ...(origen ? { origen } : {}),
+      alergenos,
     };
     rememberCurrency(draft.price.currency);
     const { food, saved } = saveFood(draft);
@@ -197,26 +246,40 @@ export function FoodForm({
         <legend className="flex w-full items-center justify-between text-sm font-semibold">
           {t('foodForm.nutrition')} <span className="rounded bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">{t('picker.per100g')}</span>
         </legend>
+        <LeerEtiqueta onLeida={deFoto} />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Field label={t('macro.calories')} error={showErrors && errors.calories ? t('common.required') : undefined}>
+          <Field label={t('macro.calories')} error={showErrors && errors.calories ? t('common.required') : undefined} hint={aviso('calories')}>
             <Input
+              className={marca('calories')}
               inputMode="decimal"
               value={f.calories}
               onChange={set('calories')}
               placeholder={macroKcal ? String(round(macroKcal)) : 'kcal'}
             />
           </Field>
-          <Field label={`${t('macro.protein')} (g)`}><Input inputMode="decimal" value={f.protein} onChange={set('protein')} /></Field>
-          <Field label={`${t('macro.carbs')} (g)`}><Input inputMode="decimal" value={f.carbs} onChange={set('carbs')} /></Field>
-          <Field label={`${t('macro.fat')} (g)`}><Input inputMode="decimal" value={f.fat} onChange={set('fat')} /></Field>
-          <Field label={`${t('macro.fiber')} (g)`}><Input inputMode="decimal" value={f.fiber} onChange={set('fiber')} /></Field>
-          <Field label={`${t('macro.sugar')} (g)`}><Input inputMode="decimal" value={f.sugar} onChange={set('sugar')} /></Field>
-          <Field label={`${t('macro.sodium')} (mg)`}><Input inputMode="decimal" value={f.sodium} onChange={set('sodium')} /></Field>
+          <Field label={`${t('macro.protein')} (g)`} hint={aviso('protein')}><Input className={marca('protein')} inputMode="decimal" value={f.protein} onChange={set('protein')} /></Field>
+          <Field label={`${t('macro.carbs')} (g)`} hint={aviso('carbs')}><Input className={marca('carbs')} inputMode="decimal" value={f.carbs} onChange={set('carbs')} /></Field>
+          <Field label={`${t('macro.fat')} (g)`} hint={aviso('fat')}><Input className={marca('fat')} inputMode="decimal" value={f.fat} onChange={set('fat')} /></Field>
+          <Field label={`${t('macro.fiber')} (g)`} hint={aviso('fiber')}><Input className={marca('fiber')} inputMode="decimal" value={f.fiber} onChange={set('fiber')} /></Field>
+          <Field label={`${t('macro.sugar')} (g)`} hint={aviso('sugar')}><Input className={marca('sugar')} inputMode="decimal" value={f.sugar} onChange={set('sugar')} /></Field>
+          <Field label={`${t('macro.sodium')} (mg)`} hint={aviso('sodium')}><Input className={marca('sodium')} inputMode="decimal" value={f.sodium} onChange={set('sodium')} /></Field>
         </div>
+        <p className="text-xs text-muted-foreground">Deja en blanco lo que no ponga la etiqueta. Escribe 0 solo si pone 0.</p>
         {f.calories.trim() === '' && macroKcal > 0 && (
           <p className="text-xs text-muted-foreground">{t('foodForm.caloriesCalcHint', { kcal: round(macroKcal) })}</p>
         )}
       </fieldset>
+
+      <CampoAlergenos valor={alergenos} onCambio={setAlergenos} />
+
+      <div className="space-y-2 text-xs text-muted-foreground">
+        <p>Fuente: {textoOrigen(base.origen)}</p>
+        {editing && base.origen?.base === 'off' && (
+          <Button type="button" variant="outline" size="sm" className="h-10" disabled={looking} onClick={() => void actualizar(base.origen?.id ?? editing.barcode)}>
+            {looking ? <Loader2 className="animate-spin" /> : <RefreshCw />} Actualizar datos
+          </Button>
+        )}
+      </div>
 
       <div className="flex gap-2 pt-1">
         <Button type="button" variant="outline" className="h-12" onClick={onCancel}>

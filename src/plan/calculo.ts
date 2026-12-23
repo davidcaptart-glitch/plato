@@ -8,6 +8,9 @@
  *
  * Todo son funciones puras: sin pantalla, sin almacenamiento y sin reloj.
  */
+import { AGUA_MAX, LIMITES_META } from './agua';
+import { CONTORNOS, type Contornos } from './contornos';
+import { leerAlergenos } from '@/data/alergenos';
 import type { Ajuste, Carga, Perfil, Plan, Regulacion, Sensacion } from './tipos';
 
 export const REGULACION: Regulacion = {
@@ -278,6 +281,7 @@ export function normalizarPlan(v: unknown, hoy: string): Plan {
     ...(esFecha(p.fechaMeta) ? { fechaMeta: p.fechaMeta } : {}),
     presupuestoSemana: entre(p.presupuestoSemana, [0, 2000], 0),
     excluidos: Array.isArray(p.excluidos) ? p.excluidos.filter((x: unknown): x is string => typeof x === 'string' && !!x.trim()).slice(0, 100) : [],
+    alergenos: leerAlergenos(p.alergenos),
     minutosCocina: entre(p.minutosCocina, [0, 300], 30),
     diasTaper: Array.isArray(p.diasTaper) ? [...new Set<number>(p.diasTaper.filter((d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) < 7))].sort() : [],
     avisoSalud: p.avisoSalud === true,
@@ -295,6 +299,23 @@ export function normalizarPlan(v: unknown, hoy: string): Plan {
     const energia = nota(objeto(s).energia);
     if (esFecha(dia) && (hambre || energia)) sensaciones[dia] = { ...(hambre ? { hambre } : {}), ...(energia ? { energia } : {}) };
   }
+  const cintura: Record<string, number> = {};
+  for (const [dia, cm] of Object.entries(objeto(o.cintura))) {
+    if (esFecha(dia) && typeof cm === 'number' && cm >= 40 && cm <= 200) cintura[dia] = Math.round(cm * 10) / 10;
+  }
+  const contornos: Contornos = {};
+  for (const [dia, c] of Object.entries(objeto(o.contornos))) {
+    const buenos = CONTORNOS.flatMap(({ id, limites: [min, max] }) => {
+      const cm = objeto(c)[id];
+      return typeof cm === 'number' && cm >= min && cm <= max ? [[id, Math.round(cm * 10) / 10]] : [];
+    });
+    if (esFecha(dia) && buenos.length) contornos[dia] = Object.fromEntries(buenos);
+  }
+  const agua: Record<string, number> = {};
+  for (const [dia, ml] of Object.entries(objeto(o.agua))) {
+    if (esFecha(dia) && typeof ml === 'number' && ml > 0 && ml <= AGUA_MAX) agua[dia] = Math.round(ml);
+  }
+  const aguaMeta = typeof o.aguaMeta === 'number' && o.aguaMeta >= LIMITES_META[0] && o.aguaMeta <= LIMITES_META[1] ? Math.round(o.aguaMeta) : undefined;
   const ajustes = (Array.isArray(o.ajustes) ? o.ajustes : [])
     .map(objeto)
     .filter((a) => esFecha(a.fecha) && Number.isFinite(a.kcal))
@@ -305,12 +326,17 @@ export function normalizarPlan(v: unknown, hoy: string): Plan {
     semana: Array.from({ length: 7 }, (_, i) => normalizarCarga(semana[i])),
     dias,
     sensaciones,
+    cintura,
+    contornos,
+    agua,
+    ...(aguaMeta ? { aguaMeta } : {}),
     ajustes,
     favoritos: Array.isArray(o.favoritos) ? [...new Set(o.favoritos.filter((x: unknown): x is string => typeof x === 'string' && !!x))] : [],
     // Solo hacen falta mientras el entreno se puede proponer; así la lista no crece.
     entrenosVistos: Array.isArray(o.entrenosVistos)
       ? [...new Set(o.entrenosVistos.filter((x: unknown): x is string => typeof x === 'string' && x.length < 200 && esFecha(x.slice(0, 10)) && Date.parse(x.slice(0, 10)) > Date.parse(hoy) - 60 * 86_400_000))]
       : [],
+    entrenosSolos: o.entrenosSolos === true,
     desde: esFecha(o.desde) ? o.desde : '',
   };
 }

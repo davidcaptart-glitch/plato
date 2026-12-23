@@ -1,8 +1,9 @@
 import { del, get, post } from '@/lib/api';
 import { invalidate, mutate, setLive } from '@/lib/liveStore';
-import { NUTRIENT_KEYS, num } from '@/lib/nutrition';
+import { leerNutrientes, num } from '@/lib/nutrition';
 import { background } from '@/lib/notify';
 import type { DayKey } from '@/lib/dates';
+import { leerAlergenosAlimento } from './alergenos';
 import { MEAL_TYPES, type Entry, type LoggedItem } from './types';
 
 // API: GET/POST/DELETE /api/entries – one row per diary entry.
@@ -11,18 +12,19 @@ export const dayLiveKey = (uid: string, day: DayKey) => `entries:${uid}:${day}`;
 export const rangeLiveKey = (uid: string, from: DayKey, to: DayKey) => `entries:${uid}:${from}..${to}`;
 
 function normalizeItem(raw: Partial<LoggedItem>, id: string): LoggedItem {
-  const item: LoggedItem = {
+  const alergenos = leerAlergenosAlimento(raw.alergenos);
+  return {
     id,
     foodId: raw.foodId ?? '',
     name: raw.name || 'Unnamed food',
     servingSize: num(raw.servingSize),
     servingUnit: raw.servingUnit || 'g',
-    calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, sodium: 0,
+    // Táper no manda fibra, azúcar ni sodio; hasta la 0.6 se apuntaban como 0.
+    ...leerNutrientes(raw.foodId?.startsWith('taper:') ? { ...raw, sinDato: ['fiber', 'sugar', 'sodium'] } : raw),
+    ...(alergenos ? { alergenos } : {}),
     price: num(raw.price),
     currency: raw.currency || 'EUR',
   };
-  for (const key of NUTRIENT_KEYS) item[key] = num(raw[key]);
-  return item;
 }
 
 const normalize = (rows: Entry[]): Entry[] =>

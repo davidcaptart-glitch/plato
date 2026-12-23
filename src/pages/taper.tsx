@@ -1,3 +1,4 @@
+import { alergenosDeTaper } from '@/data/alergenos';
 import { useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { AlertTriangle, ArrowLeft, Check, ChevronDown, ExternalLink, Plus } from 'lucide-react';
@@ -243,7 +244,7 @@ function Plato({ p, dia }: { p: PlatoMenu; dia: DayKey }) {
   // En % del plato: así media ración o repetir se apuntan sin saber los gramos.
   const apuntar = () => addDish(dia, destino, {
     id: newId(), foodId, name: p.nombre, servingSize: 100, servingUnit: '%', calories: p.kcal, protein: p.proteina_g, carbs: p.hidratos_g, fat: p.grasa_g,
-    fiber: 0, sugar: 0, sodium: 0, price: p.coste_eur, currency: 'EUR',
+    fiber: 0, sugar: 0, sodium: 0, sinDato: ['fiber', 'sugar', 'sodium'], alergenos: alergenosDeTaper(p.excluidos), price: p.coste_eur, currency: 'EUR',
   });
   return (
     <div className="flex items-center gap-3 py-1.5">

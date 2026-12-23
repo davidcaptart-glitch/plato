@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, Scale, Trash2 } from 'lucide-react';
+import { FileUp, Plus, Scale, Trash2 } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { num } from '@/lib/nutrition';
 import { round } from '@/lib/format';
 import { dayNoon } from '@/lib/dates';
 import { conSigno, tendenciaPeso } from '@/plan/ajuste';
+import { ImportarPesos } from './ImportarPesos';
 import { ChartTooltip } from './ChartTooltip';
 
 const coma = (n: number) => String(n).replace('.', ',');
@@ -28,6 +29,7 @@ export function WeightCard() {
   const { logs } = useWeights(90);
   const { plan } = usePlan();
   const [adding, setAdding] = useState(false);
+  const [importando, setImportando] = useState(false);
   const current = logs[0]?.weight;
   const target = plan?.perfil?.pesoObjetivoKg;
   const monthAgo = logs.find((l) => l.date <= Date.now() - 28 * 86_400_000)?.weight;
@@ -124,12 +126,14 @@ export function WeightCard() {
         </ul>
       )}
 
+      <Button variant="ghost" className="mt-2 h-11 w-full" onClick={() => setImportando(true)}><FileUp /> Importar de la báscula</Button>
+      {importando && <ImportarPesos onClose={() => setImportando(false)} />}
       {adding && <LogWeightDialog last={current} onClose={() => setAdding(false)} />}
     </section>
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+export function Tile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-gray-50 p-2">
       <div className="text-xs text-muted-foreground">{label}</div>

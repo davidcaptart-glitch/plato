@@ -10,7 +10,7 @@ Fecha: 15/12/2026. Análisis hecho sobre el código de openCalory (v0.3.2), Nutr
 
 ## 1. Lo que he encontrado
 
-### openCalory (Venky-94/openCalory) — MIT
+### openCalory (Venky-94/openCalory, copia de NathanP278/openCalory) — MIT
 - **Stack:** Next.js 16 + React 19 + Dexie (IndexedDB) + Tailwind 4. 278 archivos, muchos tests.
 - **Lo mejor:** el motor de cálculo. `adaptive-tdee.ts` (353 líneas) calcula el gasto real con la tendencia del peso (media exponencial) y las calorías registradas en una ventana de 21 días. Exige un mínimo de datos (10 días de comida, 4 pesajes, 10 días de margen) y limita cada ajuste semanal a ±200 kcal. `goals.ts` usa Mifflin-St Jeor y tiene objetivos por día de la semana. Todo son funciones puras, sin depender de la interfaz.
 - **Problemas para Plato:**

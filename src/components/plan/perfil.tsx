@@ -1,6 +1,7 @@
 import { todayKey } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { REGULACION } from '@/plan/calculo';
+import { ALERGENOS, LISTA_ALERGENOS, type Alergeno } from '@/data/alergenos';
 import type { Objetivo, Perfil } from '@/plan/tipos';
 import { aNumero, aTexto, Campo, Opciones } from './campos';
 
@@ -15,6 +16,7 @@ export interface Borrador {
   fechaMeta: string;
   presupuestoSemana: string;
   excluidos: string;
+  alergenos: Alergeno[];
   minutosCocina: string;
   diasTaper: number[];
   avisoSalud: boolean;
@@ -30,6 +32,7 @@ export const borradorDe = (p?: Perfil | null): Borrador => ({
   fechaMeta: p?.fechaMeta ?? '',
   presupuestoSemana: aTexto(p?.presupuestoSemana),
   excluidos: p?.excluidos.join(', ') ?? '',
+  alergenos: p?.alergenos ?? [],
   minutosCocina: aTexto(p?.minutosCocina),
   diasTaper: p?.diasTaper ?? [],
   avisoSalud: p?.avisoSalud ?? false,
@@ -49,6 +52,7 @@ export function perfilDe(b: Borrador, previo?: Perfil | null): Partial<Perfil> {
     fechaMeta: b.fechaMeta || undefined,
     presupuestoSemana: aNumero(b.presupuestoSemana),
     excluidos: [...new Set(b.excluidos.split(/[,\n]/).map((x) => x.trim()).filter(Boolean))],
+    alergenos: b.alergenos,
     minutosCocina: aNumero(b.minutosCocina),
     diasTaper: b.diasTaper,
     avisoSalud: b.avisoSalud,
@@ -111,6 +115,30 @@ export function CamposCocina({ b, set, e }: Props) {
         <Campo etiqueta="Tiempo para cocinar" unidad="min/día" valor={b.minutosCocina} onCambio={(minutosCocina) => set({ minutosCocina })} error={e.minutosCocina} />
       </div>
       <p className="text-sm text-muted-foreground">Pon 0 € si no quieres límite de presupuesto.</p>
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium">Alergias e intolerancias (opcional)</legend>
+        <div className="flex flex-wrap gap-1.5">
+          {LISTA_ALERGENOS.map((a) => {
+            const on = b.alergenos.includes(a);
+            return (
+              <button
+                key={a}
+                type="button"
+                aria-pressed={on}
+                onClick={() => set({ alergenos: on ? b.alergenos.filter((x) => x !== a) : LISTA_ALERGENOS.filter((x) => x === a || b.alergenos.includes(x)) })}
+                className={cn('min-h-10 rounded-full border px-3 text-sm', on ? 'border-primary bg-primary text-primary-foreground' : 'border-gray-200 bg-white')}
+              >
+                {ALERGENOS[a]}
+              </button>
+            );
+          })}
+        </div>
+        {b.alergenos.length > 0 && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Plato te avisa, pero sus datos pueden estar incompletos o mal. Lee siempre la etiqueta. Marca lo mismo en tu perfil de Táper: allí se vigila cada ingrediente.
+          </p>
+        )}
+      </fieldset>
       <Campo etiqueta="Alimentos que no quieres (opcional)" tipo="text" ayuda="Sepáralos con comas." placeholder="champiñón, hígado" valor={b.excluidos} onCambio={(excluidos) => set({ excluidos })} />
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">Días que comes de táper fuera</legend>

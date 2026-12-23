@@ -1,6 +1,8 @@
 // Service worker de Plato. vite.config.ts sustituye __VERSION__ y __ARCHIVOS__ al compilar.
 // Comparte dominio con Táper y otras apps: solo toca las cachés que empiezan por "plato-".
 const CACHE = 'plato-__VERSION__';
+// Lector de etiquetas: se guarda al usarlo por primera vez y no se vuelve a bajar en cada versión.
+const OCR = 'plato-ocr-__OCR_VERSION__';
 const ARCHIVOS = __ARCHIVOS__;
 
 /** Guarda los archivos que falten. Repara la app si otra del mismo dominio borró la caché. */
@@ -16,7 +18,7 @@ self.addEventListener('install', (e) => e.waitUntil(completar().then(() => self.
 self.addEventListener('activate', (e) =>
   e.waitUntil(
     caches.keys()
-      .then((ks) => Promise.all(ks.filter((k) => k.startsWith('plato-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((ks) => Promise.all(ks.filter((k) => k.startsWith('plato-') && k !== CACHE && k !== OCR).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   ),
 );
@@ -24,6 +26,18 @@ self.addEventListener('activate', (e) =>
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return;
+  if (url.pathname.startsWith(`${new URL(self.registration.scope).pathname}ocr/`)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(OCR);
+      const hay = await cache.match(url.origin + url.pathname);
+      if (hay) return hay;
+      const r = await fetch(e.request);
+      // Se espera a guardarlo: así queda entero o no queda.
+      if (r.ok) await cache.put(url.origin + url.pathname, r.clone()).catch(() => undefined);
+      return r;
+    })());
+    return;
+  }
   const navega = e.request.mode === 'navigate';
   if (navega) e.waitUntil(completar().catch(() => undefined));
   e.respondWith((async () => {

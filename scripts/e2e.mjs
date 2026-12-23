@@ -11,11 +11,13 @@ const CAPTURAS = 'scripts/capturas';
 mkdirSync(CAPTURAS, { recursive: true });
 const TIPOS = { '.html': 'text/html', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
 const TAPER = process.env.TAPER_DIR ?? '../Taper';
-const APPS = { '/plato/': 'dist', '/taper/': TAPER };
+const DOMINADA = process.env.DOMINADA_DIR ?? '../Dominada';
+const ZANCADA = process.env.ZANCADA_DIR ?? '../Zancada';
+const APPS = { '/plato/': 'dist', '/taper/': TAPER, '/dominada/': DOMINADA, '/zancada/': ZANCADA };
 const servidor = createServer((req, res) => {
   const ruta = new URL(req.url, 'http://x').pathname;
   try {
-    // Táper se sirve al lado, como en GitHub Pages, para probar las dos apps juntas.
+    // Las otras apps se sirven al lado, como en GitHub Pages, para probarlas juntas.
     const app = Object.keys(APPS).find((a) => ruta.startsWith(a));
     if (!app) throw 0;
     const archivo = path.join(APPS[app], decodeURIComponent(ruta.slice(app.length)) || 'index.html');
@@ -51,7 +53,7 @@ const boton = (p, n, exact = true) => p.getByRole('button', { name: n, exact });
 const sinDesborde = async (p, donde) =>
   assert.ok(await p.evaluate(() => { const m = document.getElementById('main-scroll') ?? document.documentElement; return m.scrollWidth <= m.clientWidth; }), `se desborda a lo ancho: ${donde}`);
 
-async function configurar(p, { capturas = false, salud = false } = {}) {
+async function configurar(p, { capturas = false, salud = false, alergenos = [] } = {}) {
   if (capturas) await foto(p, '1-sobre-ti');
   await boton(p, 'Seguir').click();
   assert.equal(await p.getByRole('alert').count(), 4, 'avisa de los cuatro campos vacíos');
@@ -87,6 +89,7 @@ async function configurar(p, { capturas = false, salud = false } = {}) {
   await p.getByLabel('Presupuesto semanal').fill('40');
   await p.getByLabel('Tiempo para cocinar').fill('20');
   await boton(p, 'lunes').click();
+  for (const a of alergenos) await boton(p, a).click();
   if (capturas) await foto(p, '5-cocina');
   await boton(p, 'Ver qué como hoy').click();
   await p.getByTestId('kcal').waitFor();
@@ -128,7 +131,7 @@ const pruebas = {
     await configurar(p);
     await p.getByRole('link', { name: 'Registrar comida' }).click();
     await boton(p, 'Añadir alimento a Comida').click();
-    await p.getByPlaceholder('Buscar en tus alimentos…').fill('Lentejas');
+    await p.getByPlaceholder('Busca o escribe qué comes').fill('Lentejas');
     await p.getByText('Crear «Lentejas» a mano').click();
     await foto(p, '8-alimento');
     const campo = (n) => p.getByRole('dialog').locator('label', { hasText: n }).locator('input').first();
@@ -151,6 +154,7 @@ const pruebas = {
     }
     await p.getByRole('link', { name: 'Hoy' }).click();
     await p.getByText('registrados').first().waitFor();
+    assert.match(await p.getByTestId('fibra').innerText(), /^Fibra: \? de \d+ g, con dato en 0 de 1 alimento$/);
     assert.ok(!(await p.getByText('0,00 € de 40,00 €').count()), 'el coste cuenta en el presupuesto');
 
     // Favorito, y repetir el día anterior desde mañana.
@@ -185,6 +189,36 @@ const pruebas = {
     await p.getByText('80 kg', { exact: true }).first().waitFor();
     await sinDesborde(p, 'Progreso');
     await foto(p, '10-progreso');
+    for (const [cm, dias] of [['86', 28], ['84,5', 0]]) {
+      await boton(p, 'Anotar cintura').click();
+      await p.getByLabel('Cintura en centímetros').fill('845');
+      await p.getByText('entre 40 y 200').waitFor();
+      assert.ok(await boton(p, 'Guardar').isDisabled());
+      await p.getByLabel('Cintura en centímetros').fill(cm);
+      const dia = await p.evaluate((n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('sv'); }, dias);
+      await p.getByLabel('Día de la medida').fill(dia);
+      if (!dias) await foto(p, '45-medir');
+      await boton(p, 'Guardar').click();
+      await p.getByText(`${cm} cm`, { exact: true }).first().waitFor();
+    }
+    await p.getByText('−1,5 cm', { exact: true }).waitFor();
+    await p.getByText('En 28 días').waitFor();
+    await sinDesborde(p, 'Cintura');
+    await p.getByRole('heading', { name: 'Cintura' }).evaluate((e) => e.scrollIntoView());
+    await p.waitForTimeout(300);
+    await foto(p, '46-cintura');
+    await p.getByRole('button', { name: /^Eliminar la medida/ }).first().click();
+    await p.getByRole('link', { name: 'Hoy' }).click();
+    await p.getByText('Han pasado 28 días desde la última medida.').waitFor();
+    await p.getByText('Toca medirte la cintura').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await foto(p, '47-toca-medir');
+    await p.getByRole('link', { name: 'Toca medirte la cintura' }).click();
+    await boton(p, 'Anotar cintura').click();
+    await p.getByLabel('Cintura en centímetros').fill('84,5');
+    await boton(p, 'Guardar').click();
+    await p.getByText('84,5 cm', { exact: true }).first().waitFor();
+    await p.getByRole('button', { name: /^Eliminar la medida/ }).last().click();
+    await p.getByText('86 cm', { exact: true }).waitFor({ state: 'detached' });
     await p.getByRole('link', { name: 'Hoy' }).click();
     await p.waitForFunction((k) => Number(document.querySelector('[data-testid=kcal]')?.innerText.replace(/[^\d]/g, '')) > k, antes);
 
@@ -203,6 +237,7 @@ const pruebas = {
     assert.equal(copia.entries.length, 1);
     assert.equal(copia.weights.length, 2);
     assert.equal(copia.plan.favoritos.length, 1);
+    assert.deepEqual(Object.values(copia.plan.cintura), [84.5]);
     assert.deepEqual(Object.values(copia.plan.sensaciones), [{ hambre: 2, energia: 4 }]);
 
     await boton(p, 'Borrar todos mis datos').click();
@@ -217,7 +252,116 @@ const pruebas = {
     await p.getByText('Copia recuperada').waitFor();
     await p.getByTestId('kcal').waitFor();
     assert.ok((await kcal(p)) > antes, 'recupera perfil y peso');
+    await p.getByRole('link', { name: 'Progreso' }).click();
+    await p.getByText('84,5 cm', { exact: true }).first().waitFor();
     assert.deepEqual(errores, []);
+  },
+  async 'alérgenos, fuente y datos que faltan'() {
+    const { ctx, p, errores } = await abrir({ serviceWorkers: 'block' });
+    await configurar(p, { alergenos: ['Lácteos', 'Soja'] });
+    const galletas = { code: '111', product_name: 'Galletas', nutriments: { 'energy-kcal_100g': 450, proteins_100g: 7, carbohydrates_100g: 65, fat_100g: 18 }, allergens_tags: ['en:milk'], traces_tags: [], states_tags: ['en:ingredients-completed'], last_modified_t: 1772531166 };
+    const crema = { ...galletas, code: '222', product_name: 'Crema', nutriments: { ...galletas.nutriments, fiber_100g: 4 }, allergens_tags: [], states_tags: [] };
+    let pedidos = 0;
+    await ctx.route('https://es.openfoodfacts.org/**', (r) => r.fulfill({ json: { products: [galletas, crema] } }));
+    await ctx.route('https://world.openfoodfacts.org/api/v3.4/**', (r) => {
+      pedidos++;
+      return r.fulfill({ json: { status: 'success', result: { id: 'product_found' }, product: { ...crema, traces_tags: ['en:soybeans'], states_tags: ['en:ingredients-completed'] } } });
+    });
+    await p.getByRole('link', { name: 'Registrar comida' }).click();
+    const d = p.getByRole('dialog');
+    const anadir = async (nombre, aviso) => {
+      await boton(p, 'Añadir alimento a Comida').click();
+      await p.getByPlaceholder('Busca o escribe qué comes').fill('dulce');
+      await p.getByText('Buscar «dulce» en Open Food Facts').click();
+      await d.getByText(nombre, { exact: true }).click();
+      await d.getByText(/^Fuente: Open Food Facts, consultado el/).waitFor();
+      await d.getByText('Fuente:').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      await foto(p, `50-ficha-${nombre}`);
+      await boton(p, 'Guardar y seguir').click();
+      await d.getByText(aviso).waitFor();
+      await sinDesborde(p, nombre);
+      await foto(p, `51-aviso-${nombre}`);
+      await d.getByRole('button', { name: /^Añadir( a|$)/ }).first().click();
+      await p.getByRole('button', { name: `Editar ${nombre}` }).waitFor();
+    };
+    await anadir('Galletas', 'Contiene lácteos');
+    await anadir('Crema', 'No sé si lleva lácteos y soja. Mira la etiqueta antes de comerlo.');
+    await p.getByText('Alérgenos sin confirmar').first().waitFor();
+    await foto(p, '52-diario');
+    assert.match(await p.getByTestId('fibra').innerText(), /^Fibra: ≥4 de \d+ g, con dato en 1 de 2 alimentos$/);
+
+    // Un alimento guardado se puede volver a consultar.
+    await p.getByRole('link', { name: 'Alimentos' }).click();
+    await p.getByText('Crema', { exact: true }).click();
+    await boton(p, 'Actualizar datos').click();
+    await p.getByText('Datos actualizados. Revísalos y guarda.').waitFor();
+    await d.getByText('trazas de soja').waitFor();
+    await d.getByRole('button', { name: 'Guardar', exact: false }).last().click();
+    await p.getByText('Puede llevar trazas de soja').waitFor();
+    assert.equal(pedidos, 1);
+    await sinDesborde(p, 'Alimentos con avisos');
+    await foto(p, '53-alimentos');
+    await p.getByRole('link', { name: 'Ajustes' }).click();
+    await p.getByText('Alergias e intolerancias (opcional)').evaluate((e) => e.scrollIntoView());
+    assert.equal(await p.locator('fieldset button[aria-pressed=true]').filter({ hasText: /Lácteos|Soja/ }).count(), 2);
+    await foto(p, '54-alergias');
+    assert.deepEqual(errores, []);
+  },
+  async 'registrar con una frase y con genéricos, sin conexión'() {
+    const { ctx, p, errores } = await abrir({ serviceWorkers: 'block' });
+    await configurar(p, { alergenos: ['Huevo'] });
+    await ctx.route((u) => u.origin !== new URL(BASE).origin, (r) => r.abort());
+    await p.getByRole('link', { name: 'Registrar comida' }).click();
+    const d = p.getByRole('dialog');
+    const buscador = p.getByPlaceholder('Busca o escribe qué comes');
+    await boton(p, 'Añadir alimento a Comida').click();
+    await foto(p, '60-buscador');
+    await buscador.fill('dos huevos y 80 g de arroz, un platillo');
+    await boton(p, 'Leer los 3 alimentos').click();
+    const fila = (t) => d.getByRole('listitem', { name: t, exact: true });
+    await fila('dos huevos').getByText('Contiene huevo').waitFor();
+    assert.equal(await fila('dos huevos').getByLabel('Gramos de Huevo').inputValue(), '110');
+    await d.getByText('Falta completar: arroz, platillo.').waitFor();
+    assert.ok(await boton(d, 'Añadir 3 alimentos').isDisabled());
+    await sinDesborde(p, 'Borrador');
+    await foto(p, '61-borrador');
+    await fila('80 g de arroz').getByRole('button', { name: /^Arroz blanco crudo/ }).click();
+    await fila('un platillo').getByPlaceholder('Buscar otro').fill('manzana');
+    await fila('un platillo').getByRole('button', { name: 'Manzana', exact: true }).click();
+    assert.equal(await d.getByLabel('Gramos de Manzana').inputValue(), '180');
+    await d.getByLabel('Gramos de Manzana').fill('');
+    assert.ok(await boton(d, 'Añadir 3 alimentos').isDisabled(), 'sin gramos no se añade');
+    await d.getByLabel('Gramos de Manzana').fill('200');
+    await foto(p, '62-borrador-listo');
+    await boton(d, 'Añadir 3 alimentos').click();
+    for (const n of ['Huevo', 'Arroz blanco crudo', 'Manzana']) await boton(p, `Editar ${n}`).waitFor();
+    await foto(p, '63-diario');
+    await boton(p, 'Deshacer').first().click();
+    await boton(p, 'Editar Huevo').waitFor({ state: 'detached' });
+    assert.equal(await p.getByRole('button', { name: /^Editar / }).count(), 0, 'deshacer quita los tres');
+
+    // La segunda vez ya sabe que pesa el arroz en crudo. Un genérico suelto enseña su fuente y sus medidas.
+    await boton(p, 'Añadir alimento a Comida').click();
+    await boton(d, 'Escribir o dictar varios').click();
+    await d.getByLabel('¿Qué has comido?').fill('60 g de arroz');
+    await boton(d, 'Leer').click();
+    await d.getByLabel('Gramos de Arroz blanco crudo').waitFor();
+    await boton(d, 'Añadir 1 alimento').click();
+    await boton(p, 'Editar Arroz blanco crudo').waitFor();
+    await boton(p, 'Añadir alimento a Cena').click();
+    await buscador.fill('nueces');
+    await d.getByText('Nueces', { exact: true }).click();
+    await d.getByText('Fuente: USDA FoodData Central, tabla de 2018').waitFor();
+    await boton(d, '1 puñado ≈ 30 g').click();
+    await foto(p, '64-generico');
+    await boton(d, 'Añadir').click();
+    await boton(p, 'Editar Nueces').waitFor();
+    await guardado(p);
+    await p.reload();
+    await boton(p, 'Editar Nueces').waitFor();
+    await p.getByRole('link', { name: 'Alimentos' }).click();
+    await p.getByText('Nueces', { exact: true }).waitFor();
+    assert.deepEqual(errores.filter((e) => !/Failed to load resource/.test(e)), []);
   },
   async 'sin conexión, y se repara si otra app borra la caché'() {
     const { ctx, p, errores } = await abrir();
@@ -250,6 +394,151 @@ const pruebas = {
     await ctx.setOffline(true);
     await p.goto(BASE);
     await p.getByTestId('kcal').waitFor();
+    assert.deepEqual(errores, []);
+  },
+  async 'leer una etiqueta con una foto, también sin conexión'() {
+    const { ctx, p, errores } = await abrir();
+    await configurar(p);
+    await p.evaluate(() => navigator.serviceWorker.ready);
+    const guardadas = () => p.evaluate(async () => Object.fromEntries(await Promise.all((await caches.keys()).map(async (k) => [k, (await (await caches.open(k)).keys()).map((r) => r.url)]))));
+    const delLector = (c) => Object.values(c).flat().filter((u) => u.includes('/ocr/'));
+    assert.deepEqual(delLector(await guardadas()), [], 'el lector no se baja hasta que se usa');
+    const ajenas = [];
+    ctx.on('request', (r) => { if (/^http/.test(r.url()) && new URL(r.url()).origin !== new URL(BASE).origin) ajenas.push(r.url()); });
+    const nuevo = async () => {
+      await p.goto(`${BASE}#/food`);
+      await boton(p, 'Nuevo alimento').click();
+    };
+    const campo = (n) => p.getByLabel(n);
+    const subir = (archivo) => p.locator('input[aria-label="Foto guardada de la etiqueta"]').setInputFiles(archivo);
+    const leido = (t) => p.getByRole('status').filter({ hasText: t }).waitFor({ timeout: 40_000 });
+
+    await nuevo();
+    await campo('Nombre').fill('Queso de prueba');
+    await boton(p, 'Leer etiqueta').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await foto(p, '80-leer-etiqueta');
+    // Una foto sin tabla no inventa nada.
+    const vacia = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 600, 400); return c.toDataURL('image/png').split(',')[1]; });
+    await subir({ name: 'vacia.png', mimeType: 'image/png', buffer: Buffer.from(vacia, 'base64') });
+    await leido('No he podido leer la tabla');
+    assert.equal(await campo('Proteína (g)').inputValue(), '');
+
+    await subir('scripts/etiquetas/ejemplo.jpg');
+    await leido('Compara');
+    for (const [n, v] of [['Calorías', '207'], ['Proteína (g)', '20.3'], ['Hidratos (g)', '8.1'], ['Grasa (g)', '10.2'], ['Sodio (mg)', '40']]) assert.equal(await campo(n).inputValue(), v, n);
+    await sinDesborde(p, 'Etiqueta leída');
+    await foto(p, '81-etiqueta-leida');
+    // Lo dudoso se marca, y deja de estarlo al corregirlo.
+    const dudas = p.getByText('Comprueba', { exact: true });
+    const n = await dudas.count();
+    assert.ok(n > 0);
+    await campo('Azúcar (g)').fill('2,1');
+    assert.equal(await dudas.count(), n - 1);
+    await p.getByText(/^Fuente: foto de la etiqueta, leída el/).waitFor();
+    await boton(p, 'Guardar').click();
+    await p.getByText('Queso de prueba', { exact: true }).waitFor();
+    assert.equal(delLector(await guardadas()).length, 3, 'el lector queda guardado');
+
+    // Con el lector ya guardado, sin conexión.
+    await ctx.setOffline(true);
+    await guardado(p);
+    await p.reload();
+    await nuevo();
+    await subir('scripts/etiquetas/ejemplo.jpg');
+    await leido('Compara');
+    assert.equal(await campo('Calorías').inputValue(), '207');
+    assert.deepEqual(ajenas, [], 'la foto y el lector no salen de esta web');
+    assert.deepEqual(errores, []);
+  },
+  async 'agua, otras medidas, pesajes de un archivo y vitaminas'() {
+    const { p, errores } = await abrir();
+    await configurar(p);
+    const agua = p.getByTestId('agua');
+    assert.match(await agua.innerText(), /0 l de 2 l/);
+    await boton(p, 'Vaso 250 ml').click();
+    await boton(p, 'Botella 500 ml').click();
+    await p.getByText('0,75 l', { exact: true }).waitFor();
+    await boton(p, 'Quitar 500 ml de agua').click();
+    await p.getByText('0,25 l', { exact: true }).waitFor();
+    await boton(p, 'Cambiar meta').click();
+    await p.getByLabel('Meta de agua en litros').fill('9');
+    await p.getByText('Entre 0,5 y 5 litros.').waitFor();
+    await p.getByLabel('Meta de agua en litros').fill('2,5');
+    await boton(p, 'Guardar').click();
+    await p.getByText('de 2,5 l').waitFor();
+    await sinDesborde(p, 'Agua');
+    await agua.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await p.waitForTimeout(300);
+    await foto(p, '70-agua');
+
+    await p.getByRole('link', { name: 'Progreso' }).click();
+    await boton(p, 'Anotar otras medidas').click();
+    await p.getByLabel('Brazo').fill('345');
+    await p.getByText('Entre 15 y 70 cm.').waitFor();
+    await p.getByLabel('Brazo').fill('34,5');
+    await foto(p, '71-medidas');
+    await boton(p, 'Guardar').click();
+    await p.getByText('34,5 cm', { exact: true }).waitFor();
+
+    // Un CSV que no dice la unidad ni aclara el orden de la fecha.
+    const anio = new Date().getFullYear() - 1;
+    const csv = (texto) => p.getByLabel('Archivo de pesajes').setInputFiles({ name: 'pesos.csv', mimeType: 'text/csv', buffer: Buffer.from(texto) });
+    await boton(p, 'Importar de la báscula').click();
+    await csv('Fecha,Distancia\n2026-01-01,5');
+    await p.getByText('No encuentro una columna de fecha').waitFor();
+    await csv(`Date,Weight\n03/04/${anio} 07:00,165\n05/04/${anio} 07:00,164\n05/04/${anio} 21:00,168\n06/04/${anio} 07:00,20`);
+    const d = p.getByRole('dialog');
+    const importar = d.getByRole('button', { name: /^Importar/ });
+    assert.ok(await importar.isDisabled(), 'primero hay que contestar');
+    await foto(p, '72-preguntas');
+    await boton(d, 'Libras').click();
+    await boton(d, 'Día / mes').click();
+    await d.getByText('2 pesajes nuevos').waitFor();
+    await d.getByText('Una fila no se usa').waitFor();
+    await d.getByText(`Del 3 abr ${anio} al 5 abr ${anio}, entre 74,4 kg y 74,8 kg.`).waitFor();
+    await foto(p, '73-importar');
+    await importar.click();
+    await p.getByText('2 pesajes importados').waitFor();
+    await p.getByText('74,4 kg').first().waitFor();
+    await boton(p, 'Deshacer').first().click();
+    await p.getByText('74,4 kg').first().waitFor({ state: 'detached' });
+
+    // Cuatro días con alimentos genéricos, y otro envasado.
+    await p.getByRole('link', { name: 'Ajustes' }).click();
+    const [descarga] = await Promise.all([p.waitForEvent('download'), boton(p, 'Guardar copia').click()]);
+    const archivo = `${CAPTURAS}/micros.json`;
+    await descarga.saveAs(archivo);
+    const copia = JSON.parse(readFileSync(archivo, 'utf8'));
+    assert.deepEqual(Object.values(copia.plan.agua), [250]);
+    assert.equal(copia.plan.aguaMeta, 2500);
+    assert.deepEqual(Object.values(copia.plan.contornos), [{ brazo: 34.5 }]);
+    assert.equal(copia.weights.length, 1);
+    const fichas = JSON.parse(readFileSync('src/data/genericos.json', 'utf8'));
+    const f = (nombre) => fichas.find((x) => x.nombre === nombre);
+    for (let i = 1; i <= 4; i++) {
+      const dia = new Date(Date.now() - i * 86400000);
+      const day = dia.toLocaleDateString('sv');
+      copia.plan.agua[day] = 1000 + i * 250;
+      [['Leche entera', 500], ['Lentejas', 100], ['Naranja', 200], [null, 100]].forEach(([n, g], k) => {
+        const id = `m${i}${k}`;
+        copia.entries.push({ id, day, mealType: 'lunch', position: k, createdAt: +dia, item: { id, foodId: n ? `usda:${f(n).id}` : '8480000', name: n ?? 'Envasado', servingSize: g, servingUnit: 'g', calories: n ? f(n).n[0] * g / 100 : 200, protein: 10, carbs: 10, fat: 5, fiber: 2, sugar: 0, sodium: 0, price: 0, currency: 'EUR' } });
+      });
+    }
+    writeFileSync(archivo, JSON.stringify(copia));
+    await p.getByRole('link', { name: 'Recuperar copia' }).click();
+    await p.locator('input[type=file]').setInputFiles(archivo);
+    await boton(p, 'Recuperar copia').click();
+    await p.getByTestId('kcal').waitFor();
+    await p.getByRole('link', { name: 'Progreso' }).click();
+    const micros = p.locator('section').filter({ has: p.getByRole('heading', { name: 'Vitaminas y minerales' }) });
+    const { v: [leche] } = f('Leche entera');
+    const calcio = Math.round(leche * 5 + f('Lentejas').v[0] + f('Naranja').v[0] * 2);
+    await micros.getByText(`≥ ${calcio} mg`).waitFor();
+    await p.getByText('en 4 días anotados').waitFor();
+    await sinDesborde(p, 'Vitaminas');
+    await micros.evaluate((e) => e.scrollIntoView());
+    await p.waitForTimeout(300);
+    await foto(p, '74-vitaminas');
     assert.deepEqual(errores, []);
   },
   async 'tres semanas estancado: propone, explica, y solo cambia si aceptas'() {
@@ -324,10 +613,11 @@ const pruebas = {
         t.oncomplete = () => { q.result.close(); ok(r.result); };
       };
     }), [modo, valor]);
-    // Ganando músculo no hay déficit, y a Dominada no le llega nada más.
-    const energia = await buzon('readonly', 'plato.energia.v1');
-    assert.deepEqual(energia.datos[0], { fecha: hoy, deficit: false });
-    assert.doesNotMatch(JSON.stringify(energia), /peso|kcal/i);
+    // Ganando músculo no hay déficit, y a las otras apps no les llegan pesos ni calorías.
+    await p.waitForTimeout(300);
+    const semana = await buzon('readonly', 'plato.semana.v1');
+    assert.equal(semana.datos.find((d) => d.fecha === hoy).deficit, false);
+    assert.doesNotMatch(JSON.stringify(semana), /peso|kcal/i);
 
     // Dominada deja una sesión: Hoy avisa y nada cambia hasta aceptarla.
     await cargaHoy(p, 'Nada');
@@ -367,6 +657,7 @@ const pruebas = {
     await p.getByText('50 min de fuerza, intensidad dura').waitFor();
     assert.ok(await kcal(p) > antes + 500);
     assert.equal(await p.getByRole('link', { name: 'Entrenos por revisar' }).count(), 0);
+    await p.getByRole('link', { name: 'Tu semana de entrenos' }).waitFor();
     assert.deepEqual(errores, []);
   },
   async 'con aviso de salud no hay déficit'() {
@@ -385,7 +676,7 @@ if (process.env.PLATO_URL || existsSync(path.join(TAPER, 'js/buzon.js'))) prueba
   ctx.setDefaultTimeout(15000);
   // Nada de la prueba sale a los servidores de Táper.
   await ctx.route((u) => u.origin !== new URL(BASE).origin, (r) => r.abort());
-  await configurar(p);
+  await configurar(p, { alergenos: ['Lácteos'] });
   await p.getByRole('link', { name: 'Menú con Táper' }).click();
   await p.getByText('mínimo 26 g en comida y cena').waitFor();
   await foto(p, '20-orden');
@@ -419,6 +710,12 @@ if (process.env.PLATO_URL || existsSync(path.join(TAPER, 'js/buzon.js'))) prueba
   assert.ok(primero.datos.cumplimiento.comidas >= 26, `${primero.datos.cumplimiento.comidas} comidas`);
   assert.equal(primero.datos.cumplimiento.proteina, primero.datos.cumplimiento.comidas, 'todas llegan a la proteína mínima');
   assert.doesNotMatch(JSON.stringify(primero), /peso|weight/i);
+  assert.equal(primero.datos.cumplimiento.excluidos, 0, 'ningún plato con lácteos');
+  // Táper entiende los 14 nombres: encuentra todos los platos cuyos ingredientes declaran ese alérgeno.
+  const sinVer = await t.evaluate(`(()=>{const n=${JSON.stringify({ gluten: 'gluten', lacteos: 'lácteos', huevo: 'huevo', pescado: 'pescado', crustaceos: 'crustáceos', moluscos: 'moluscos', frutos_cascara: 'frutos de cáscara', cacahuete: 'cacahuete', soja: 'soja', sesamo: 'sésamo', apio: 'apio', mostaza: 'mostaza', sulfitos: 'sulfitos', altramuces: 'altramuces' })};
+    if(Object.keys(n).sort().join()!==Object.keys(ALLERGENS).sort().join())return ["otra lista de alérgenos"];
+    return Object.entries(n).flatMap(([a,t])=>R.filter(r=>recipeAllergens(r).includes(a)&&!ordenExcluidos(r,[t]).length).map(r=>a+": "+r.id))})()`);
+  assert.deepEqual(sinVer, []);
   await sinDesborde(p, 'Menú con Táper');
   const titular = await p.getByRole('heading', { name: /cumple/i }).first().innerText();
   await foto(p, '22-cumple');
@@ -485,8 +782,174 @@ if (process.env.PLATO_URL || existsSync(path.join(TAPER, 'js/buzon.js'))) prueba
   assert.deepEqual(errores.filter((e) => !/Failed to load resource/.test(e)), []);
 };
 
-const res = await Promise.allSettled(Object.values(pruebas).map((f) => f()));
-res.forEach((r, i) => console.log(r.status === 'fulfilled' ? 'BIEN ' : 'FALLA', Object.keys(pruebas)[i], r.reason?.stack ?? ''));
+// El asistente responde con tus datos, sin red, y solo cambia algo cuando lo aceptas.
+pruebas['pregunta a Plato'] = async () => {
+  const { ctx, p, errores } = await abrir({ serviceWorkers: 'block' });
+  await configurar(p);
+  const total = await kcal(p);
+  await p.getByRole('link', { name: 'Pregunta a Plato' }).click();
+  await boton(p, '¿Qué ceno?').waitFor();
+  await foto(p, '50-preguntar');
+  const pedidas = [];
+  await ctx.setOffline(true);
+  p.on('request', (r) => pedidas.push(r.url()));
+  const pregunta = async (t) => {
+    await p.getByLabel('Tu pregunta').fill(t);
+    await boton(p, 'Preguntar').click();
+    const a = p.locator('article').first();
+    await a.getByRole('heading', { name: t, exact: true }).waitFor();
+    return a;
+  };
+  let a = await pregunta('¿Cuántas calorías me tocan hoy?');
+  assert.match(await a.innerText(), new RegExp(`${total} kcal`));
+  a = await pregunta('¿Qué tiempo hace?');
+  await a.getByText('No lo he entendido', { exact: false }).waitFor();
+  a = await pregunta('tengo mareos');
+  assert.equal(await a.getByRole('button').count(), 0);
+
+  // Agua: aceptar y deshacer.
+  a = await pregunta('He bebido dos vasos de agua');
+  await boton(a, 'Apuntar').click();
+  await a.getByText('Aceptado').waitFor();
+  assert.match(await (await pregunta('¿Cuánta agua llevo?')).innerText(), /llevas 0,5 l/);
+  await boton(p, 'Deshacer').click();
+  assert.match(await (await pregunta('¿Cuánta agua llevo hoy?')).innerText(), /llevas 0 l/);
+
+  // Entreno: el objetivo no se mueve hasta aceptar.
+  a = await pregunta('Hoy corro 12 km');
+  assert.match(await (await pregunta('¿Cuántas calorías me tocan?')).innerText(), new RegExp(`${total} kcal`));
+  await boton(p.locator('article').filter({ hasText: 'Hoy corro 12 km' }), 'Cambiar').click();
+  assert.doesNotMatch(await (await pregunta('¿Cuántas calorías me tocan ahora?')).innerText(), new RegExp(`${total} kcal`));
+
+  // Comida: sale el borrador de siempre, y se añade desde aquí.
+  a = await pregunta('He comido 150 g de lentejas cocidas y una manzana');
+  await a.getByRole('button', { name: /^Añadir/ }).last().click();
+  await a.getByText('Aceptado').waitFor();
+  assert.match(await (await pregunta('¿Qué he comido hoy?')).innerText(), /Lentejas cocidas, Manzana/);
+  await sinDesborde(p, 'Preguntar');
+  await p.waitForTimeout(4500);
+  await foto(p, '51-preguntar-respuestas');
+  a = await pregunta('¿Qué ceno?');
+  await foto(p, '52-preguntar-ideas');
+  await a.getByRole('button', { name: /^Añadir a/ }).first().click();
+  await a.getByText('Aceptado').waitFor();
+  assert.deepEqual(pedidas, [], 'preguntar no usa la red');
+  await ctx.setOffline(false);
+
+  // Volver conserva la conversación; Hoy ya tiene los cambios.
+  await p.getByRole('link', { name: 'Hoy', exact: true }).first().click();
+  assert.notEqual(await kcal(p), total);
+  await p.getByRole('link', { name: 'Pregunta a Plato' }).click();
+  await p.getByRole('heading', { name: '¿Qué ceno?' }).waitFor();
+  assert.deepEqual(errores, []);
+};
+
+// Las cuatro apps: Zancada y Dominada cuentan sus entrenos, Plato ve el choque, Dominada aplaza la pierna y el menú se actualiza.
+if (process.env.PLATO_URL || [DOMINADA, ZANCADA].every((d) => existsSync(path.join(d, 'js/suite.js')))) pruebas['coordina Dominada, Zancada y Táper'] = async () => {
+  const { ctx, p, errores } = await abrir({ serviceWorkers: 'block' });
+  ctx.setDefaultTimeout(10000);
+  await configurar(p);
+  const hoyKcal = await kcal(p);
+  await p.getByRole('link', { name: 'Menú con Táper' }).click();
+  await boton(p, 'Enviar orden a Táper').click();
+  await p.getByText('Falta la respuesta de Táper').waitFor();
+  const buzon = (k) => p.evaluate((clave) => new Promise((ok, mal) => {
+    const q = indexedDB.open('suite');
+    q.onerror = () => mal(q.error);
+    q.onsuccess = () => { const g = q.result.transaction('buzon').objectStore('buzon').get(clave); g.onsuccess = () => { q.result.close(); ok(g.result); }; };
+  }), k);
+  const volver = async (x) => { await x.bringToFront(); await x.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await x.waitForTimeout(500); };
+
+  // Zancada: tirada larga mañana. Dominada: hoy cuerpo completo, con pierna.
+  const z = await ctx.newPage();
+  z.on('pageerror', (e) => errores.push(`Zancada: ${e}`));
+  await z.goto(new URL('../zancada/', BASE).href);
+  await z.evaluate(`(()=>{const t=todayISO(),l=(dow(t)+1)%7,c={goal:{distKm:10,date:null},startDate:mondayOf(addDaysISO(t,-7)),days:[l,(l+2)%7,(l+4)%7].sort((a,b)=>a-b),longDay:l,level:{weeklyKm:25,longestKm:10,mark:null,easyPace:null},volume:{unit:"km",value:30},limits:{zones:[],noHills:false,noIntervals:false,notes:""},equipment:{watch:true,hr:false,track:false,treadmill:false}};S.config=c;S.plan=generatePlan(c);save();render()})()`);
+  await z.waitForTimeout(600);
+  const d = await ctx.newPage();
+  d.on('pageerror', (e) => errores.push(`Dominada: ${e}`));
+  await d.goto(new URL('../dominada/', BASE).href);
+  const acc = (a) => d.locator(`[data-acc="${a}"]`).first().click();
+  // El alta de Dominada gana pasos con las versiones: se avanza hasta el de los días.
+  for (let i = 0; i < 5 && !(await d.locator('[data-dia]').count()); i++) { await acc('alta-sig'); await d.waitForTimeout(150); }
+  const quiero = await d.evaluate(() => { const h = (new Date().getDay() + 6) % 7; return [h, (h + 2) % 7, (h + 4) % 7]; });
+  for (let i = 0; i < 7; i++) {
+    const b = d.locator(`[data-dia="${i}"]`);
+    if ((await b.getAttribute('aria-pressed') === 'true') !== quiero.includes(i)) await b.click();
+  }
+  await acc('alta-sig');
+  await acc('alta-fin');
+  // Al terminar, la 6 abre Hoy y la 7 abre Plan.
+  await d.locator('nav a[href="#hoy"]').click();
+  await d.getByRole('heading', { name: 'Cuerpo completo A' }).waitFor();
+  await d.waitForTimeout(500);
+
+  // Plato propone, y al aceptar ve el choque.
+  await volver(p);
+  await p.getByRole('link', { name: 'Hoy', exact: true }).last().click();
+  await p.getByRole('link', { name: 'Entrenos por revisar' }).click();
+  await boton(p, 'Usar todos').click();
+  await p.getByText('Nada por revisar').waitFor();
+  await p.getByText('Pierna el día antes de una tirada larga', { exact: false }).first().waitFor();
+  await sinDesborde(p, 'Entrenos con las cuatro apps');
+  await p.waitForTimeout(4500);
+  await p.getByRole('heading', { name: 'Próximos siete días' }).evaluate((e) => e.scrollIntoView());
+  await foto(p, '40-semana');
+  await p.getByRole('heading', { name: 'Tu menú de Táper' }).evaluate((e) => e.scrollIntoView());
+  await foto(p, '41-semana-abajo');
+  const orden = await buzon('plato.orden.v1');
+  await boton(p, 'Actualizar el menú').click();
+  await p.getByRole('heading', { name: 'Tu menú de Táper' }).waitFor({ state: 'detached' });
+  const nueva = await buzon('plato.orden.v1');
+  assert.ok(nueva.datos.dias[1].hidratos_g > orden.datos.dias[1].hidratos_g + 50, 'la tirada larga de mañana llega al menú');
+  assert.ok(nueva.datos.dias[0].kcal > hoyKcal, 'la fuerza de hoy también');
+
+  // Dominada ofrece aplazar la pierna; al aceptar, el choque de hoy desaparece en Plato.
+  await volver(d);
+  await d.getByText('Mañana tienes tirada larga').waitFor();
+  await foto(d, '42-dominada-aviso');
+  await acc('sin-pierna');
+  await d.getByText('Pierna aplazada').waitFor();
+  assert.equal(await d.locator('.previa li').count(), 3);
+  await foto(d, '43-dominada-sin-pierna');
+  await d.waitForTimeout(400);
+  const deHoy = (await buzon('dominada.carga.v1')).datos.find((x) => x.estado === 'planificada');
+  assert.ok(!deHoy.grupos.includes('pierna'), 'hoy ya va sin pierna');
+  await volver(p);
+  const linea = (n) => p.locator('li', { has: p.getByText(n, { exact: true }) }).last();
+  assert.doesNotMatch(await linea('Hoy').innerText(), /pierna/i);
+
+  // En automático, una carrera apuntada en Zancada entra sola.
+  await p.getByLabel('Cambiar mi plan sin preguntarme', { exact: false }).check();
+  await z.bringToFront();
+  await z.evaluate('S.log=cleanLog(S.log.concat({date:todayISO(),status:"done",km:7,min:42,realKm:true,realMin:true,feel:"plan",planned:null}));save();render()');
+  await z.waitForTimeout(600);
+  await foto(z, '44-zancada');
+  await z.evaluate('currentTab="ajustes";render()');
+  await z.getByRole('heading', { name: 'Plato' }).waitFor();
+  await volver(p);
+  await p.waitForFunction(() => /7 km suaves/.test(document.body.innerText));
+  await p.getByText('Nada por revisar').waitFor();
+
+  // También en automático, lo que cambies a mano se respeta.
+  await p.getByRole('link', { name: 'Hoy', exact: true }).last().click();
+  await cargaHoy(p, 'Duro o series', '12');
+  await volver(p);
+  assert.match(await p.locator('header p').first().innerText(), /12 km/);
+  await p.getByRole('link', { name: 'Tu semana de entrenos' }).click();
+
+  // El mismo contenido, por archivo.
+  const [archivo] = await Promise.all([z.waitForEvent('download'), boton(z, 'Descargar carreras para Plato').click()]);
+  await archivo.saveAs(`${CAPTURAS}/zancada.json`);
+  await p.getByLabel('Archivo de entrenos').setInputFiles(`${CAPTURAS}/zancada.json`);
+  await p.getByText(/Leídos \d+ entrenos/).waitFor();
+  assert.deepEqual(errores.filter((e) => !/Failed to load resource/.test(e)), []);
+};
+
+// SOLO=etiqueta repite solo los bloques cuyo nombre lo contiene.
+const elegidas = Object.keys(pruebas).filter((n) => n.includes(process.env.SOLO ?? ''));
+const res = await Promise.allSettled(elegidas.map((n) => pruebas[n]()));
+res.forEach((r, i) => console.log(r.status === 'fulfilled' ? 'BIEN ' : 'FALLA', elegidas[i], r.reason?.stack ?? ''));
 await chrome.close();
 servidor.close();
 process.exit(res.every((r) => r.status === 'fulfilled') ? 0 : 1);

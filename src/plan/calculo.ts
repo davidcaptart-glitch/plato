@@ -1,0 +1,273 @@
+/*
+ * Cálculo de calorías y macros de Plato según la carga de cada día.
+ *
+ * La fórmula del metabolismo basal (Mifflin-St Jeor) y la de la fibra (14 g por
+ * 1000 kcal) están adaptadas de openCalory, src/lib/nutrition/goals.ts
+ * Copyright (c) 2026 openCalory Contributors, licencia MIT (ver THIRD_PARTY_NOTICES.md).
+ * El reparto por carga, los límites y las explicaciones son de Plato.
+ *
+ * Todo son funciones puras: sin pantalla, sin almacenamiento y sin reloj.
+ */
+import type { Carga, Perfil, Plan, Regulacion } from './tipos';
+
+export const REGULACION: Regulacion = {
+  factorVida: 1.3,
+  superavit: 7.5,
+  deficit: 15,
+  proteina: 1.9,
+  hidratosDescanso: 3.5,
+  hidratosSuave: 5,
+  hidratosDuro: 6.5,
+  kcalKmKg: 1,
+  kcalMinFuerza: 5,
+  minimoKcal: 0,
+};
+
+/** Rango permitido de cada ajuste. Nada de lo guardado o importado se sale de aquí. */
+export const LIMITES: Record<keyof Regulacion, [min: number, max: number]> = {
+  factorVida: [1.2, 1.7],
+  superavit: [0, 15],
+  deficit: [0, 20],
+  proteina: [1.6, 2.2],
+  hidratosDescanso: [2, 5],
+  hidratosSuave: [3, 7],
+  hidratosDuro: [4, 10],
+  kcalKmKg: [0.8, 1.2],
+  kcalMinFuerza: [2, 9],
+  minimoKcal: [0, 4000],
+};
+
+/** Suelo absoluto de calorías, además del metabolismo basal. */
+export const MINIMO_ABSOLUTO = { hombre: 1500, mujer: 1200 } as const;
+export const EDAD_MINIMA = 18;
+const IMC_BAJO = 18.5;
+const GRASA_MIN_GKG = 0.8;
+const GRASA_MIN_PCT = 0.2;
+const GRASA_MAX_PCT = 0.35;
+/** A partir de esta distancia, un día cuenta como duro aunque el ritmo sea suave. */
+const KM_LARGO = 15;
+const FACTOR_FUERZA = { suave: 0.8, media: 1, dura: 1.2 } as const;
+
+export const SIN_CARGA: Carga = { running: null, fuerza: null };
+export const semanaVacia = (): Carga[] => Array.from({ length: 7 }, () => ({ ...SIN_CARGA }));
+
+export type TipoDia = 'descanso' | 'fuerza' | 'suave' | 'duro';
+
+export interface Paso {
+  clave: 'base' | 'running' | 'fuerza' | 'objetivo' | 'minimo';
+  kcal: number;
+  texto: string;
+}
+
+export interface ObjetivoDia {
+  tipo: TipoDia;
+  kcal: number;
+  proteina: number;
+  hidratos: number;
+  grasa: number;
+  fibra: number;
+  /** Proteína mínima en cada comida principal. */
+  proteinaComida: number;
+  /** Suma exacta de `kcal`. */
+  pasos: Paso[];
+  /** Frases que explican el reparto o un límite aplicado. */
+  notas: string[];
+}
+
+export function edad(nacimiento: string, dia: string): number {
+  const [a, m, d] = nacimiento.split('-').map(Number);
+  const [a2, m2, d2] = dia.split('-').map(Number);
+  return a2 - a - (m2 < m || (m2 === m && d2 < d) ? 1 : 0);
+}
+
+export const imc = (pesoKg: number, alturaCm: number) => pesoKg / (alturaCm / 100) ** 2;
+
+export function metabolismoBasal(p: Pick<Perfil, 'sexo' | 'alturaCm'>, pesoKg: number, anos: number): number {
+  return 10 * pesoKg + 6.25 * p.alturaCm - 5 * anos + (p.sexo === 'hombre' ? 5 : -161);
+}
+
+export function tipoDia(c: Carga): TipoDia {
+  if (c.running) return c.running.tipo !== 'suave' || c.running.km >= KM_LARGO ? 'duro' : 'suave';
+  return c.fuerza ? 'fuerza' : 'descanso';
+}
+
+/** 0 = lunes … 6 = domingo, a partir de AAAA-MM-DD. */
+export function diaSemana(dia: string): number {
+  const [a, m, d] = dia.split('-').map(Number);
+  return (new Date(Date.UTC(a, m - 1, d)).getUTCDay() + 6) % 7;
+}
+
+export const cargaDe = (plan: Pick<Plan, 'semana' | 'dias'>, dia: string): Carga =>
+  plan.dias[dia] ?? plan.semana[diaSemana(dia)] ?? SIN_CARGA;
+
+const r10 = (n: number) => Math.round(n / 10) * 10;
+const es = (n: number, dec = 1) => String(Math.round(n * 10 ** dec) / 10 ** dec).replace('.', ',');
+
+export function objetivoDelDia(perfil: Perfil, carga: Carga, pesoKg: number, dia: string): ObjetivoDia {
+  const g = perfil.regulacion;
+  const notas: string[] = [];
+  const basal = metabolismoBasal(perfil, pesoKg, edad(perfil.nacimiento, dia));
+  const pasos: Paso[] = [{
+    clave: 'base',
+    kcal: r10(basal * g.factorVida),
+    texto: `Tu cuerpo en reposo (${Math.round(basal)} kcal) × ${es(g.factorVida, 2)} por la vida diaria, sin contar el ejercicio`,
+  }];
+
+  const { running, fuerza } = carga;
+  if (running) {
+    const reloj = running.kcalReloj && running.kcalReloj > 0 ? running.kcalReloj : 0;
+    pasos.push({
+      clave: 'running',
+      kcal: r10(reloj || running.km * pesoKg * g.kcalKmKg),
+      texto: reloj ? 'Gasto que marca tu reloj' : `${es(running.km)} km × ${es(pesoKg)} kg`,
+    });
+  }
+  if (fuerza) {
+    pasos.push({
+      clave: 'fuerza',
+      kcal: r10(fuerza.minutos * g.kcalMinFuerza * FACTOR_FUERZA[fuerza.intensidad]),
+      texto: `${fuerza.minutos} min de fuerza, intensidad ${fuerza.intensidad}`,
+    });
+  }
+
+  const gasto = pasos.reduce((s, p) => s + p.kcal, 0);
+  if (perfil.objetivo === 'musculo' && g.superavit > 0) {
+    pasos.push({ clave: 'objetivo', kcal: r10(gasto * g.superavit / 100), texto: `Un ${es(g.superavit)} % más para ganar músculo sin acumular mucha grasa` });
+  } else if (perfil.objetivo === 'grasa') {
+    const flaco = imc(pesoKg, perfil.alturaCm) < IMC_BAJO;
+    if (perfil.avisoSalud) notas.push('No aplico déficit porque marcaste una condición de salud: eso debe decidirlo un profesional sanitario.');
+    else if (flaco) notas.push('No aplico déficit porque tu peso ya está por debajo de lo recomendable para tu altura.');
+    else if (g.deficit > 0) {
+      pasos.push({ clave: 'objetivo', kcal: -r10(gasto * Math.min(20, g.deficit) / 100), texto: `Un ${es(Math.min(20, g.deficit))} % menos para perder grasa sin perder músculo` });
+    }
+  }
+
+  let kcal = pasos.reduce((s, p) => s + p.kcal, 0);
+  const suelo = Math.ceil(Math.max(basal, MINIMO_ABSOLUTO[perfil.sexo], g.minimoKcal) / 10) * 10;
+  if (kcal < suelo) {
+    pasos.push({ clave: 'minimo', kcal: suelo - kcal, texto: `Subo hasta tu mínimo seguro de ${suelo} kcal` });
+    kcal = suelo;
+  }
+
+  // Con IMC > 30 los g/kg se calculan con el peso que daría IMC 30: la grasa corporal no pide más proteína.
+  const pesoRef = Math.min(pesoKg, 30 * (perfil.alturaCm / 100) ** 2);
+  const proteina = Math.round(pesoRef * g.proteina);
+  const tipo = tipoDia(carga);
+  const gkg = tipo === 'duro' ? g.hidratosDuro : tipo === 'suave' ? g.hidratosSuave : g.hidratosDescanso + (tipo === 'fuerza' ? 0.5 : 0);
+
+  const resto = Math.max(0, kcal - proteina * 4);
+  const grasaMin = Math.min(resto, Math.max(pesoRef * GRASA_MIN_GKG * 9, kcal * GRASA_MIN_PCT));
+  const grasaMax = Math.max(grasaMin, kcal * GRASA_MAX_PCT);
+  const pedidos = pesoRef * gkg * 4;
+  const grasaKcal = Math.min(grasaMax, Math.max(grasaMin, resto - pedidos));
+  const hidratosKcal = resto - grasaKcal;
+  if (hidratosKcal < pedidos - 40) notas.push(`Las calorías de hoy no dan para ${es(gkg)} g/kg de hidratos: bajo los hidratos y mantengo la proteína y la grasa mínima.`);
+  else if (hidratosKcal > pedidos + 40) notas.push('La grasa ya está en su máximo, así que el resto de la energía va a hidratos.');
+
+  return {
+    tipo,
+    kcal,
+    proteina,
+    hidratos: Math.round(hidratosKcal / 4),
+    grasa: Math.round(grasaKcal / 9),
+    fibra: Math.min(50, Math.max(25, Math.round((kcal / 1000) * 14))),
+    proteinaComida: Math.round(pesoRef * 0.35),
+    pasos,
+    notas,
+  };
+}
+
+/** Último pesaje hasta el final de ese día; si no hay, el peso de la configuración. */
+export function pesoEn(dia: string, pesajes: ReadonlyArray<{ weight: number; date: number }>, perfil: Perfil): number {
+  const [a, m, d] = dia.split('-').map(Number);
+  const fin = new Date(a, m - 1, d + 1).getTime();
+  let mejor: { weight: number; date: number } | undefined;
+  for (const p of pesajes) if (p.date < fin && p.weight > 0 && (!mejor || p.date > mejor.date)) mejor = p;
+  return mejor?.weight ?? perfil.pesoKg;
+}
+
+/* ---------- Validación ---------- */
+
+export const RANGOS = { alturaCm: [130, 230], pesoKg: [35, 250], km: [0, 100], minutos: [0, 300] } as const;
+
+/** Errores de la configuración, en español y por campo. Vacío = válida. */
+export function erroresPerfil(p: Partial<Perfil>, hoy: string): Partial<Record<keyof Perfil, string>> {
+  const e: Partial<Record<keyof Perfil, string>> = {};
+  const fuera = (n: unknown, [min, max]: readonly [number, number]) => typeof n !== 'number' || !Number.isFinite(n) || n < min || n > max;
+  if (!p.sexo) e.sexo = 'Elige una opción: la fórmula del gasto en reposo lo necesita.';
+  if (!esFecha(p.nacimiento)) e.nacimiento = 'Escribe tu fecha de nacimiento.';
+  else {
+    const anos = edad(p.nacimiento, hoy);
+    if (anos < EDAD_MINIMA) e.nacimiento = 'Plato es solo para mayores de 18 años.';
+    else if (anos > 100) e.nacimiento = 'Revisa la fecha de nacimiento.';
+  }
+  if (fuera(p.alturaCm, RANGOS.alturaCm)) e.alturaCm = 'La altura va en centímetros, entre 130 y 230.';
+  if (fuera(p.pesoKg, RANGOS.pesoKg)) e.pesoKg = 'El peso va en kilos, entre 35 y 250.';
+  if (p.pesoObjetivoKg !== undefined) {
+    if (fuera(p.pesoObjetivoKg, RANGOS.pesoKg)) e.pesoObjetivoKg = 'El peso va en kilos, entre 35 y 250.';
+    else if (!e.alturaCm && imc(p.pesoObjetivoKg, p.alturaCm!) < IMC_BAJO) e.pesoObjetivoKg = 'Ese peso está por debajo de lo recomendable para tu altura.';
+  }
+  if (p.fechaMeta && !esFecha(p.fechaMeta)) e.fechaMeta = 'Revisa la fecha.';
+  if (fuera(p.presupuestoSemana, [0, 2000])) e.presupuestoSemana = 'Escribe un importe en euros, o 0 si no quieres límite.';
+  if (fuera(p.minutosCocina, [0, 300])) e.minutosCocina = 'Escribe los minutos, entre 0 y 300.';
+  return e;
+}
+
+export function esFecha(v: unknown): v is string {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const f = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(f.getTime()) && f.toISOString().slice(0, 10) === v;
+}
+
+const objeto = (v: unknown): Record<string, any> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, any>) : {});
+const entre = (v: unknown, [min, max]: readonly [number, number], def: number) => {
+  const n = typeof v === 'number' ? v : NaN;
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
+};
+
+export function normalizarCarga(v: unknown): Carga {
+  const { running: r, fuerza: f } = objeto(v);
+  const km = entre(r?.km, RANGOS.km, 0);
+  const minutos = entre(f?.minutos, RANGOS.minutos, 0);
+  const kcalReloj = entre(r?.kcalReloj, [0, 10000], 0);
+  return {
+    running: r && (km > 0 || kcalReloj > 0)
+      ? { tipo: ['suave', 'duro', 'larga'].includes(r.tipo) ? r.tipo : 'suave', km, ...(kcalReloj > 0 ? { kcalReloj } : {}) }
+      : null,
+    fuerza: f && minutos > 0 ? { minutos, intensidad: ['suave', 'media', 'dura'].includes(f.intensidad) ? f.intensidad : 'media' } : null,
+  };
+}
+
+export function normalizarRegulacion(v: unknown): Regulacion {
+  const o = objeto(v);
+  const out = { ...REGULACION };
+  for (const k of Object.keys(REGULACION) as (keyof Regulacion)[]) out[k] = entre(o[k], LIMITES[k], REGULACION[k]);
+  return out;
+}
+
+/** Convierte cualquier cosa leída del móvil o de una copia en un plan válido. */
+export function normalizarPlan(v: unknown, hoy: string): Plan {
+  const o = objeto(v);
+  const p = objeto(o.perfil);
+  const perfil: Perfil = {
+    objetivo: ['musculo', 'mantener', 'grasa'].includes(p.objetivo) ? p.objetivo : 'mantener',
+    sexo: p.sexo,
+    nacimiento: p.nacimiento,
+    alturaCm: p.alturaCm,
+    pesoKg: p.pesoKg,
+    ...(typeof p.pesoObjetivoKg === 'number' ? { pesoObjetivoKg: p.pesoObjetivoKg } : {}),
+    ...(esFecha(p.fechaMeta) ? { fechaMeta: p.fechaMeta } : {}),
+    presupuestoSemana: entre(p.presupuestoSemana, [0, 2000], 0),
+    excluidos: Array.isArray(p.excluidos) ? p.excluidos.filter((x: unknown): x is string => typeof x === 'string' && !!x.trim()).slice(0, 100) : [],
+    minutosCocina: entre(p.minutosCocina, [0, 300], 30),
+    diasTaper: Array.isArray(p.diasTaper) ? [...new Set<number>(p.diasTaper.filter((d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) < 7))].sort() : [],
+    avisoSalud: p.avisoSalud === true,
+    regulacion: normalizarRegulacion(p.regulacion),
+  };
+  const sexoOk = perfil.sexo === 'hombre' || perfil.sexo === 'mujer';
+  const valido = sexoOk && Object.keys(erroresPerfil(perfil, hoy)).length === 0;
+  const semana = Array.isArray(o.semana) ? o.semana : [];
+  const dias: Record<string, Carga> = {};
+  for (const [dia, c] of Object.entries(objeto(o.dias))) if (esFecha(dia)) dias[dia] = normalizarCarga(c);
+  return { perfil: valido ? perfil : null, semana: Array.from({ length: 7 }, (_, i) => normalizarCarga(semana[i])), dias };
+}

@@ -1,4 +1,5 @@
 // Prueba completa en Chrome con tamaño de móvil: npm run build && npm run e2e
+// Con PLATO_URL=https://… prueba una web ya publicada.
 // Sirve dist/ bajo /plato/, igual que GitHub Pages. Cada bloque usa un navegador limpio y corren a la vez.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -21,7 +22,7 @@ const servidor = createServer((req, res) => {
   }
 });
 await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
-const BASE = `http://localhost:${servidor.address().port}/plato/`;
+const BASE = process.env.PLATO_URL ?? `http://localhost:${servidor.address().port}/plato/`;
 const chrome = await chromium.launch({ channel: 'chrome' });
 
 async function abrir() {

@@ -14,6 +14,7 @@ const plan = {
   sensaciones: { '2026-12-23': { hambre: 2, energia: 4 } },
   ajustes: [{ fecha: '2026-12-20', kcal: 120, aceptado: true, motivo: 'x' }],
   favoritos: ['tofu-1'],
+  entrenosVistos: ['2026-12-22|dominada|h||45/media'],
   desde: '2026-12-01',
 };
 

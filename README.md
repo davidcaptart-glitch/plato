@@ -14,7 +14,7 @@ Forma parte de una futura suite (Objetivo, Zancada, Dominada, Plato, Táper), pe
 - **Fase 1 (hecha):** configuración inicial, semana de entreno, objetivo del día con el desglose de cada número y límites seguros. También funcionan ya el diario, los códigos de barras, los platos guardados, el coste y el peso, que vienen de Nutrito.
 - **Fase 2 (hecha):** repetir el día anterior, favoritos, hambre y energía, adherencia, coste por semana, tendencia de peso y ajuste de calorías explicado, que aceptas o descartas.
 - **Fase 3 (hecha):** orden de 14 días para Táper, comprobación del menú (macros, coste y lo que no comes) y renegociación del precio sin bajar la proteína mínima. Desde el menú se apuntan los platos en el diario.
-- Fase 4: contrato de datos con el resto de la suite.
+- **Fase 4 (hecha en Plato):** lee los entrenos de Dominada y Zancada, importa las actividades de Garmin Connect (CSV) y avisa a Dominada de los días en déficit. Todo cambio se propone y tú lo aceptas. Falta que Dominada y Zancada envíen y lean estos datos.
 
 El plan completo está en [docs/propuesta.md](docs/propuesta.md).
 
@@ -29,6 +29,10 @@ Con al menos dos semanas de datos, Plato compara el ritmo de tu peso con el que 
 ### Menú con Táper
 
 Plato manda qué necesitas y [Táper](https://davidcaptart-glitch.github.io/taper/) propone los platos cuando lo aceptas allí. Se hablan dentro del móvil, sin servidor, o con un archivo si no comparten datos (otro móvil, o iPhone con las apps instaladas). El formato está en [docs/contrato-suite.md](docs/contrato-suite.md) y la lógica, en [src/suite/taper.ts](src/suite/taper.ts).
+
+### Entrenos de otras apps
+
+En **Hoy › Entrenos por revisar**, o en **Ajustes › Traer entrenos de Garmin y otras apps**. La lógica está en [src/suite/entrenos.ts](src/suite/entrenos.ts) y el formato, en [docs/contrato-suite.md](docs/contrato-suite.md).
 
 ## Desarrollo
 

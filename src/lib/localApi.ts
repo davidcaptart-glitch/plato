@@ -3,6 +3,7 @@ import { normalizarPlan } from '@/plan/calculo';
 import type { Plan } from '@/plan/tipos';
 import type { Entry, FoodItem, Meal, WeightLog } from '@/data/types';
 import { vaciarBuzon } from '@/suite/buzon';
+import { ENERGIA } from '@/suite/entrenos';
 import { MENU, ORDEN } from '@/suite/taper';
 import { todayKey } from './dates';
 
@@ -119,8 +120,8 @@ export async function borrarTodo() {
   const vacio = emptyDataset();
   await persist(vacio);
   state = vacio;
-  // También lo enviado a Táper y su respuesta. Si el buzón falla, los datos propios ya están borrados.
-  await vaciarBuzon([ORDEN, MENU]).catch(() => {});
+  // También lo enviado a Táper, su respuesta y el aviso a Dominada. Si el buzón falla, los datos propios ya están borrados.
+  await vaciarBuzon([ORDEN, MENU, ENERGIA]).catch(() => {});
 }
 
 function decode(raw: string) {

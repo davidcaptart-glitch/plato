@@ -307,6 +307,10 @@ export function normalizarPlan(v: unknown, hoy: string): Plan {
     sensaciones,
     ajustes,
     favoritos: Array.isArray(o.favoritos) ? [...new Set(o.favoritos.filter((x: unknown): x is string => typeof x === 'string' && !!x))] : [],
+    // Solo hacen falta mientras el entreno se puede proponer; así la lista no crece.
+    entrenosVistos: Array.isArray(o.entrenosVistos)
+      ? [...new Set(o.entrenosVistos.filter((x: unknown): x is string => typeof x === 'string' && x.length < 200 && esFecha(x.slice(0, 10)) && Date.parse(x.slice(0, 10)) > Date.parse(hoy) - 60 * 86_400_000))]
+      : [],
     desde: esFecha(o.desde) ? o.desde : '',
   };
 }

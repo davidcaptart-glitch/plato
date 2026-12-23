@@ -75,6 +75,7 @@ function Ajustes({ plan, perfil }: { plan: Plan; perfil: Perfil }) {
       <section>
         <h2 className="mb-2 text-lg font-semibold">Semana tipo</h2>
         <SemanaEditor semana={plan.semana} onCambio={(semana) => background(guardarPlan({ ...plan, semana }))} />
+        <Button variant="outline" asChild className="mt-3 h-11 w-full bg-white"><Link href="/entrenos">Traer entrenos de Garmin y otras apps</Link></Button>
       </section>
 
       <Calculo plan={plan} perfil={perfil} />

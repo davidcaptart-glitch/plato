@@ -8,6 +8,7 @@ import { AvisoAjuste } from '@/components/plan/AjusteSemanal';
 import { SensacionesDia } from '@/components/plan/Sensaciones';
 import { RepetirAyer } from '@/components/diary/RepetirAyer';
 import { Tarjeta } from '@/components/plan/campos';
+import { TarjetaEntrenos } from '@/components/plan/TarjetaEntrenos';
 import { TarjetaTaper } from '@/components/plan/TarjetaTaper';
 import { ResumenDia } from '@/components/plan/ResumenDia';
 import { useDay, useRange } from '@/hooks/data';
@@ -62,6 +63,7 @@ export default function HoyPage() {
       )}
 
       <AvisoAjuste hoy={hoy} />
+      <TarjetaEntrenos />
 
       <Tarjeta>
         <ResumenDia objetivo={o} comido={view.nutrition} />

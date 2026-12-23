@@ -87,6 +87,8 @@ export interface Plan {
   ajustes: Ajuste[];
   /** Códigos de los alimentos favoritos. */
   favoritos: string[];
+  /** Entrenos de otras apps ya respondidos (ver suite/entrenos.ts). Empiezan por su fecha. */
+  entrenosVistos: string[];
   /** Desde cuándo valen el objetivo y la regulación actuales. Vacío = desde siempre. */
   desde: string;
 }

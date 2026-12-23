@@ -6,10 +6,10 @@ Plato funciona solo. Si otra app de la suite está en el mismo móvil, se pasan 
 |---|---|---|---|
 | `plato.orden.v1` | Plato | Táper | Hecho (Plato 0.3, Táper v124) |
 | `taper.menu.v1` | Táper | Plato | Hecho (Táper v124, Plato 0.3) |
-| `plato.energia.v1` | Plato | Dominada | Fase 4 |
-| `dominada.carga.v1` | Dominada | Plato | Fase 4 |
-| `zancada.carga.v1` | Zancada | Plato | Fase 4 |
-| Objetivo → Plato | Objetivo | Plato | Fase 4, formato por acordar |
+| `plato.energia.v1` | Plato | Dominada | Plato lo escribe (0.4). Falta que Dominada lo lea |
+| `dominada.carga.v1` | Dominada | Plato | Plato lo lee (0.4). Falta que Dominada lo envíe |
+| `zancada.carga.v1` | Zancada | Plato | Plato lo lee (0.4). Falta que Zancada lo envíe |
+| `objetivo.meta.v1` | Objetivo | Plato | Propuesta: la app Objetivo aún no existe |
 
 ## Reglas
 
@@ -75,10 +75,41 @@ Compara cada día solo con la parte que toca a las comidas que hay en el menú: 
 
 Si se pasa de precio, Plato manda otra ronda: baja el tope por plato, quita un 5 % de hidratos y un 15 % de grasa de comida y cena (el objetivo del día no cambia: se completa con comida barata) y pide proteína barata. Táper nunca responde con un menú más caro que el que había. Tras la ronda 3, Plato dice lo que cuesta y sugiere subir el presupuesto.
 
-## Lo que Plato espera de las demás (fase 4)
+## `dominada.carga.v1` y `zancada.carga.v1`: qué he entrenado
 
-- `dominada.carga.v1` y `zancada.carga.v1`, como están definidos en Dominada. Para calcular mejor el gasto, a Zancada le faltarían `km` y, si hay reloj, `kcal`.
-- De Objetivo: meta, fecha y peso objetivo.
-- `plato.energia.v1` para Dominada: `fecha` y `deficit`.
+`datos` es una lista con una entrada por entreno. Los campos son los que define Dominada en su contrato. Plato usa estos:
 
-Mientras tanto, todo eso se escribe a mano en Plato.
+| App | Campos que usa | Campos añadidos, opcionales |
+|---|---|---|
+| Dominada | `fecha`, `estado`, `seriesEfectivas`, `intensidad` | `minutos` de la sesión |
+| Zancada | `fecha`, `estado`, `tipo`, `intensidad` | `km`, y `kcal` si hay reloj |
+
+- **Sin `minutos`,** Plato calcula 2 min 45 s por serie más 5 de calentamiento. Si ese día ya tenías minutos puestos, los conserva.
+- **Sin `km`,** conserva los del plan. Si no había, no propone nada: Zancada debería enviarlos siempre.
+- **Tipo de carrera:** `tirada_larga` es larga. `series`, `competicion` o intensidad `dura` son duro. El resto, suave. `descanso` quita la carrera prevista.
+- **Fechas:** 21 días atrás y 14 adelante. Lo `planificada` que ya pasó no cuenta, y lo `realizada` manda sobre lo previsto.
+- Varios entrenos de la misma app en un día se suman.
+
+Plato compara con el plan y propone el cambio en **Hoy › Entrenos por revisar**. Lo que respondes no se vuelve a preguntar, salvo que el entreno cambie. Si aceptas un entreno previsto y luego la app lo mueve de día, el día antiguo se corrige a mano.
+
+**Zancada:** su propuesta hablaba de `localStorage`. Para la suite vale el buzón, igual que en las demás.
+
+## Garmin
+
+Plato no se conecta a Garmin. Lee la lista de actividades que exporta Garmin Connect en CSV, dentro del móvil:
+
+- Columnas: tipo, fecha, distancia, calorías y tiempo, en inglés o español.
+- Running: km y kcal. Fuerza: minutos. Los demás deportes se cuentan y se avisa, pero no suman.
+- La distancia se toma en km. El archivo no indica la unidad.
+- Las kcal son las del reloj, tal cual. Pueden incluir algo del gasto en reposo.
+- Si el mismo entreno llega también de otra app, mandan los números de Garmin y se conserva la intensidad de la otra.
+
+También se pueden escribir a mano las kcal del reloj al cambiar un día.
+
+## `plato.energia.v1`: si estoy en déficit
+
+`datos` es una lista de 14 días con `fecha` y `deficit` (sí o no). Hay déficit solo si el objetivo es perder grasa y ese día se recorta de verdad: no lo hay con aviso de salud o peso bajo. No lleva peso, calorías ni el motivo. Se reescribe al cambiar, y se borra con «Borrar todos mis datos».
+
+## `objetivo.meta.v1`: propuesta
+
+Para cuando exista la app Objetivo. `datos`: `objetivo` (`musculo`, `mantener` o `grasa`), `fecha_meta` y `peso_objetivo_kg`, opcionales los dos últimos. Es la única excepción a la regla 4, porque la meta la escribe la persona en Objetivo. Plato aplicará los mismos límites que en Ajustes y pedirá permiso. Mientras tanto, se pone a mano en Ajustes.

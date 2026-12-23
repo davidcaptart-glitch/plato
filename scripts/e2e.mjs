@@ -310,6 +310,65 @@ const pruebas = {
     await p.waitForFunction((k) => Number(document.querySelector('[data-testid=kcal]')?.innerText.replace(/[^\d]/g, '')) === k, antes);
     assert.deepEqual(errores, []);
   },
+  async 'entrenos de Dominada y de Garmin'() {
+    const { p, errores } = await abrir();
+    await configurar(p);
+    const dia = (k) => p.evaluate((n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, k);
+    const [hoy, ayer] = [await dia(0), await dia(-1)];
+    const buzon = (modo, valor) => p.evaluate(([m, v]) => new Promise((ok, mal) => {
+      const q = indexedDB.open('suite');
+      q.onerror = () => mal(q.error);
+      q.onsuccess = () => {
+        const t = q.result.transaction('buzon', m);
+        const r = v.esquema ? t.objectStore('buzon').put(v, v.esquema) : t.objectStore('buzon').get(v);
+        t.oncomplete = () => { q.result.close(); ok(r.result); };
+      };
+    }), [modo, valor]);
+    // Ganando músculo no hay déficit, y a Dominada no le llega nada más.
+    const energia = await buzon('readonly', 'plato.energia.v1');
+    assert.deepEqual(energia.datos[0], { fecha: hoy, deficit: false });
+    assert.doesNotMatch(JSON.stringify(energia), /peso|kcal/i);
+
+    // Dominada deja una sesión: Hoy avisa y nada cambia hasta aceptarla.
+    await cargaHoy(p, 'Nada');
+    const antes = await kcal(p);
+    await buzon('readwrite', { esquema: 'dominada.carga.v1', origen: 'dominada', datos: [{ fecha: hoy, tipo: 'fuerza', estado: 'realizada', seriesEfectivas: 16, intensidad: 'dura' }] });
+    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await p.getByRole('link', { name: 'Entrenos por revisar' }).waitFor();
+    assert.equal(await kcal(p), antes);
+    await foto(p, '30-hoy-aviso');
+    await p.getByRole('link', { name: 'Entrenos por revisar' }).click();
+    await p.getByText('50 min de fuerza, intensidad dura').waitFor();
+    await p.getByRole('button', { name: 'Usar: Hoy' }).click();
+    await p.getByText('Nada por revisar').waitFor();
+    await boton(p, 'Deshacer').click();
+    await p.getByRole('button', { name: 'Usar: Hoy' }).click();
+
+    // El CSV de Garmin.
+    const csv = `${CAPTURAS}/garmin.csv`;
+    const abrirCsv = async (t) => { writeFileSync(csv, t); await p.getByLabel('Archivo de entrenos').setInputFiles(csv); };
+    await abrirCsv('a,b\n1,2\n');
+    await p.getByText('No reconozco ese archivo').waitFor();
+    await abrirCsv(`Activity Type,Date,Title,Distance,Calories,Time\nRunning,${ayer} 08:00:00,"Rodaje, suave",9.37,"1,012",00:52:10\nRunning,${hoy} 08:00:00,X,5.00,390,00:28:00\nCycling,${ayer} 18:00:00,Bici,20,500,01:00:00\nRunning,2020-01-01 08:00:00,X,5,300,00:30:00\n`);
+    await p.getByText('9,37 km', { exact: false }).waitFor();
+    await p.getByText('1 actividad es de otro deporte', { exact: false }).waitFor();
+    await sinDesborde(p, 'Entrenos');
+    await p.waitForTimeout(400);
+    await p.screenshot({ path: `${CAPTURAS}/31-entrenos.png` });
+    await p.getByRole('heading', { name: 'Traer de Garmin' }).evaluate((e) => e.scrollIntoView());
+    await foto(p, '32-garmin');
+    await boton(p, 'Usar todos').click();
+    await p.getByText('Nada por revisar').waitFor();
+    await guardado(p);
+    await p.reload();
+    await p.getByText('Nada por revisar').waitFor();
+    await p.getByRole('link', { name: 'Hoy', exact: true }).last().click();
+    await p.getByText('Gasto que marca tu reloj').waitFor();
+    await p.getByText('50 min de fuerza, intensidad dura').waitFor();
+    assert.ok(await kcal(p) > antes + 500);
+    assert.equal(await p.getByRole('link', { name: 'Entrenos por revisar' }).count(), 0);
+    assert.deepEqual(errores, []);
+  },
   async 'con aviso de salud no hay déficit'() {
     const { p, errores } = await abrir();
     await configurar(p, { salud: true });

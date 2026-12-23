@@ -3,18 +3,22 @@
 // Sirve dist/ bajo /plato/, igual que GitHub Pages. Cada bloque usa un navegador limpio y corren a la vez.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 
 const CAPTURAS = 'scripts/capturas';
 mkdirSync(CAPTURAS, { recursive: true });
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
+const TIPOS = { '.html': 'text/html', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
+const TAPER = process.env.TAPER_DIR ?? '../Taper';
+const APPS = { '/plato/': 'dist', '/taper/': TAPER };
 const servidor = createServer((req, res) => {
   const ruta = new URL(req.url, 'http://x').pathname;
   try {
-    if (!ruta.startsWith('/plato/')) throw 0;
-    const archivo = path.join('dist', ruta.slice(7) || 'index.html');
+    // Táper se sirve al lado, como en GitHub Pages, para probar las dos apps juntas.
+    const app = Object.keys(APPS).find((a) => ruta.startsWith(a));
+    if (!app) throw 0;
+    const archivo = path.join(APPS[app], decodeURIComponent(ruta.slice(app.length)) || 'index.html');
     const datos = readFileSync(archivo);
     res.writeHead(200, { 'content-type': TIPOS[path.extname(archivo)] ?? 'application/octet-stream' }).end(datos);
   } catch {
@@ -25,8 +29,8 @@ await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
 const BASE = process.env.PLATO_URL ?? `http://localhost:${servidor.address().port}/plato/`;
 const chrome = await chromium.launch({ channel: 'chrome' });
 
-async function abrir() {
-  const ctx = await chrome.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-ES', timezoneId: 'Europe/Madrid' });
+async function abrir(opciones = {}) {
+  const ctx = await chrome.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-ES', timezoneId: 'Europe/Madrid', ...opciones });
   ctx.setDefaultTimeout(5000);
   const p = await ctx.newPage();
   const errores = [];
@@ -36,6 +40,13 @@ async function abrir() {
   return { ctx, p, errores };
 }
 const foto = (p, n) => p.screenshot({ path: `${CAPTURAS}/${n}.png` });
+/** Espera a que lo pendiente esté escrito: la pantalla cambia antes de terminar de guardar. */
+const guardado = (p) => p.evaluate(() => new Promise((ok, mal) => {
+  const q = indexedDB.open('plato');
+  q.onerror = () => mal(q.error);
+  // Las escrituras van en cola, así que esta termina después de las anteriores.
+  q.onsuccess = () => { const t = q.result.transaction('estado', 'readwrite'); t.objectStore('estado').count(); t.oncomplete = () => { q.result.close(); ok(); }; };
+}));
 const boton = (p, n, exact = true) => p.getByRole('button', { name: n, exact });
 const sinDesborde = async (p, donde) =>
   assert.ok(await p.evaluate(() => { const m = document.getElementById('main-scroll') ?? document.documentElement; return m.scrollWidth <= m.clientWidth; }), `se desborda a lo ancho: ${donde}`);
@@ -106,6 +117,7 @@ const pruebas = {
     await foto(p, '6-hoy');
     await p.getByRole('heading', { name: 'Esta semana' }).scrollIntoViewIfNeeded();
     await foto(p, '7-hoy-abajo');
+    await guardado(p);
     await p.reload();
     await p.getByTestId('kcal').waitFor();
     assert.equal(await kcal(p), duro, 'se conserva al recargar');
@@ -219,6 +231,7 @@ const pruebas = {
     await configurar(p);
     const k = await kcal(p);
     await ctx.setOffline(true);
+    await guardado(p);
     await p.reload();
     await p.getByTestId('kcal').waitFor();
     assert.equal(await kcal(p), k);
@@ -228,6 +241,7 @@ const pruebas = {
     await ctx.setOffline(false);
     // Lo que hace hoy Táper al actualizarse: borrar las cachés de las demás apps.
     await p.evaluate(async () => { for (const x of await caches.keys()) await caches.delete(x); });
+    await guardado(p);
     await p.reload();
     await p.waitForFunction(async (n) => {
       const x = (await caches.keys()).find((y) => y.startsWith('plato-'));
@@ -283,6 +297,7 @@ const pruebas = {
     assert.ok(despues - antes >= 100 && despues - antes <= 150, `${antes} → ${despues}`);
     assert.equal(await p.getByTestId('Proteína').locator('dd').first().innerText(), prote, 'la proteína no cambia');
     assert.equal(await p.getByText('Propongo +').count(), 0);
+    await guardado(p);
     await p.reload();
     await p.getByTestId('kcal').waitFor();
     assert.equal(await kcal(p), despues, 'se conserva al recargar');
@@ -303,6 +318,112 @@ const pruebas = {
     assert.equal(await p.getByText('Tu objetivo', { exact: true }).count(), 0);
     assert.deepEqual(errores, []);
   },
+};
+
+// Con Táper al lado (o en la web publicada): orden → menú → ¿cumple? → renegociar.
+if (process.env.PLATO_URL || existsSync(path.join(TAPER, 'js/buzon.js'))) pruebas['con Táper: orden, menú, cumplimiento y precio'] = async () => {
+  const { ctx, p, errores } = await abrir({ serviceWorkers: 'block' });
+  ctx.setDefaultTimeout(15000);
+  // Nada de la prueba sale a los servidores de Táper.
+  await ctx.route((u) => u.origin !== new URL(BASE).origin, (r) => r.abort());
+  await configurar(p);
+  await p.getByRole('link', { name: 'Menú con Táper' }).click();
+  await p.getByText('mínimo 26 g en comida y cena').waitFor();
+  await foto(p, '20-orden');
+  await boton(p, 'Enviar orden a Táper').click();
+  await p.getByText('Falta la respuesta de Táper').waitFor();
+
+  const t = await ctx.newPage();
+  t.on('pageerror', (e) => errores.push(`Táper: ${e}`));
+  await t.goto(new URL('../taper/', BASE).href);
+  await t.waitForFunction('typeof R!=="undefined"&&R.length>0&&!document.getElementById("entry")');
+  // Una casa sencilla: come y cena en casa cada día.
+  await t.evaluate(`(()=>{const s=defaultState();s.onboarded=true;s.seenVersion=APP_VERSION;s.rateShown=todayISO();s.home.cp="08784";s.home.weekTpl=s.home.weekTpl.map(()=>({comida:"cocinar",cena:"cocinar"}));s.people[0].smallSet=true;S=mergeState(s);setPlanStart(todayISO(),null);ensureHorizon();save()})()`);
+  const buzon = () => t.evaluate(`suiteTx("readonly",s=>s.get("taper.menu.v1"))`);
+  /** Acepta en Táper la orden que haya y vuelve a Plato. */
+  const aceptar = async (titulo, captura) => {
+    await t.bringToFront();
+    await t.reload();
+    await t.getByRole('heading', { name: titulo }).waitFor();
+    if (captura) await foto(t, `${captura}-taper-hoy`);
+    await boton(t, 'Ver qué cambia').click();
+    if (captura) { await t.waitForTimeout(400); await foto(t, `${captura}-taper-orden`); }
+    await boton(t, 'Rehacer mi menú').click();
+    await boton(t, 'Deshacer').waitFor();
+    await t.waitForTimeout(1200); // el menú se deja en el buzón al rato de guardar
+    await p.bringToFront();
+    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    return buzon();
+  };
+  const primero = await aceptar('Plato te dice qué necesitas comer', '21');
+  await p.getByTestId('veredicto').waitFor();
+  assert.ok(primero.datos.cumplimiento.comidas >= 26, `${primero.datos.cumplimiento.comidas} comidas`);
+  assert.equal(primero.datos.cumplimiento.proteina, primero.datos.cumplimiento.comidas, 'todas llegan a la proteína mínima');
+  assert.doesNotMatch(JSON.stringify(primero), /peso|weight/i);
+  await sinDesborde(p, 'Menú con Táper');
+  const titular = await p.getByRole('heading', { name: /cumple/i }).first().innerText();
+  await foto(p, '22-cumple');
+  await p.getByRole('heading', { name: 'Día a día' }).evaluate((e) => e.scrollIntoView());
+  await foto(p, '23-dias');
+
+  // Un plato del menú va al diario con sus números.
+  await p.getByRole('button', { name: /^Apuntar: / }).first().click();
+  await p.getByRole('button', { name: /^Apuntado: / }).first().waitFor();
+  await p.getByRole('link', { name: 'Hoy', exact: true }).last().click();
+  await p.getByRole('link', { name: 'Hoy en Táper' }).waitFor();
+  await p.getByRole('heading', { name: 'Esta semana' }).evaluate((e) => e.scrollIntoView());
+  await foto(p, '24-hoy-taper');
+
+  // Con muy poco dinero: pide más barato sin bajar la proteína, y al final lo reconoce.
+  await p.getByRole('link', { name: 'Ajustes' }).click();
+  await p.getByLabel('Presupuesto semanal').fill('15');
+  await boton(p, 'Guardar cambios').click();
+  await p.getByRole('link', { name: 'Hoy', exact: true }).click();
+  await p.getByRole('link', { name: /Menú con Táper|Hoy en Táper/ }).click();
+  await p.getByText('La orden se ha quedado antigua').waitFor();
+  await boton(p, 'Actualizar orden').click();
+  const justo = await aceptar('Plato te dice qué necesitas comer');
+  console.log('      días que cumplen con 40 €:', titular);
+  const costes = [primero.datos.coste_eur, justo.datos.coste_eur];
+  for (let ronda = 2; ronda <= 3; ronda++) {
+    await boton(p, 'Pedir un menú más barato').click();
+    await p.getByText('Falta la respuesta de Táper').waitFor();
+    const m = await aceptar('Plato te pide un menú más barato', ronda === 2 ? '25' : undefined);
+    assert.equal(m.datos.cumplimiento.proteina, m.datos.cumplimiento.comidas, `ronda ${ronda}: la proteína mínima no se rompe`);
+    costes.push(m.datos.coste_eur);
+    await p.getByTestId('veredicto').waitFor();
+    if (ronda === 2) await foto(p, '26-renegociar');
+  }
+  await p.getByText('no baja más sin quitarte proteína').waitFor();
+  console.log('      coste de los 14 días por ronda:', costes.join(' → '));
+  assert.ok(costes.at(-1) < costes[0], costes.join(' → '));
+
+  // Por archivo: otro archivo no vale; el de Táper, sí.
+  await p.getByText('¿La orden no aparece en Táper?').click();
+  writeFileSync(`${CAPTURAS}/no-menu.json`, '{"esquema":"otra"}');
+  await p.getByLabel('Menú de Táper').setInputFiles(`${CAPTURAS}/no-menu.json`);
+  await p.getByText('El archivo no es un menú de Táper').waitFor();
+  await t.bringToFront();
+  await t.evaluate('tab="perfil";accOpen.add("plato");render()');
+  await t.locator('[data-acc=plato]').evaluate((e) => e.scrollIntoView());
+  await t.waitForTimeout(500);
+  await foto(t, '27-taper-perfil');
+  const [menu] = await Promise.all([t.waitForEvent('download'), boton(t, 'Guardar el menú en un archivo').click()]);
+  await menu.saveAs(`${CAPTURAS}/menu.json`);
+  await p.bringToFront();
+  await p.getByLabel('Menú de Táper').setInputFiles(`${CAPTURAS}/menu.json`);
+  await p.getByText('Menú recibido').waitFor();
+
+  // Dejar de seguir a Plato retira el menú y devuelve la ración de antes.
+  await t.bringToFront();
+  t.once('dialog', (d) => d.accept());
+  await boton(t, 'Dejar de seguir a Plato').click();
+  await t.getByText('Táper ya no sigue a Plato').waitFor();
+  await t.waitForTimeout(300);
+  assert.equal(await buzon() ?? null, null);
+  assert.equal(await t.evaluate('me().factor'), 1);
+  // Bloquear lo de fuera y lo que ya no existe deja avisos en consola que aquí no importan.
+  assert.deepEqual(errores.filter((e) => !/Failed to load resource/.test(e)), []);
 };
 
 const res = await Promise.allSettled(Object.values(pruebas).map((f) => f()));

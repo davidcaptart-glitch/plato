@@ -103,6 +103,8 @@ Fecha: 15/12/2026. Análisis hecho sobre el código de openCalory (v0.3.2), Nutr
 
 ## 5. Comunicación con Táper (y con el resto de la suite)
 
+> Es el borrador inicial. Lo que está hecho se describe en [contrato-suite.md](contrato-suite.md).
+
 **Propuesta: un buzón en el mismo móvil.** Plato y Táper comparten origen, así que:
 - Plato escribe la orden en `localStorage["suite:plato→taper"]`, un JSON con versión (`v: 1`).
 - Táper, cuando esté preparado, escribe su respuesta en `localStorage["suite:taper→plato"]`.

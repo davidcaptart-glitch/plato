@@ -4,7 +4,7 @@ import { useI18n, type TranslationKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const items: Array<{ key: TranslationKey; href: string; icon: LucideIcon; incluye?: string[] }> = [
-  { key: 'nav.today', href: '/', icon: Salad },
+  { key: 'nav.today', href: '/', icon: Salad, incluye: ['/taper'] },
   { key: 'nav.log', href: '/diary', icon: NotebookPen, incluye: ['/meals', '/food'] },
   { key: 'nav.progress', href: '/stats', icon: BarChart2 },
   { key: 'nav.settings', href: '/ajustes', icon: SlidersHorizontal, incluye: ['/import'] },

@@ -17,6 +17,7 @@ import ImportPage from '@/pages/import';
 import ItemsPage from '@/pages/items';
 import MealsPage from '@/pages/meals';
 import ProgressPage from '@/pages/progress';
+import TaperPage from '@/pages/taper';
 
 // Rutas con #: GitHub Pages solo sirve archivos, así que recargar en cualquier pantalla funciona.
 
@@ -53,6 +54,7 @@ function Pantallas() {
           <Route path="/stats" component={ProgressPage} />
           <Route path="/meals" component={MealsPage} />
           <Route path="/food" component={ItemsPage} />
+          <Route path="/taper" component={TaperPage} />
           <Route path="/ajustes" component={AjustesPage} />
           <Route path="/import" component={ImportPage} />
           <Route><Redirect to="/" replace /></Route>

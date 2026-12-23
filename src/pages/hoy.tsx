@@ -8,6 +8,7 @@ import { AvisoAjuste } from '@/components/plan/AjusteSemanal';
 import { SensacionesDia } from '@/components/plan/Sensaciones';
 import { RepetirAyer } from '@/components/diary/RepetirAyer';
 import { Tarjeta } from '@/components/plan/campos';
+import { TarjetaTaper } from '@/components/plan/TarjetaTaper';
 import { ResumenDia } from '@/components/plan/ResumenDia';
 import { useDay, useRange } from '@/hooks/data';
 import { guardarPlan, semanaDe, useHoy, useObjetivos, usePlan } from '@/hooks/plan';
@@ -121,6 +122,8 @@ export default function HoyPage() {
         </div>
         <p className="mt-3 text-sm text-muted-foreground">Toca un día para cambiar solo ese día. La semana tipo está en Ajustes.</p>
       </Tarjeta>
+
+      <TarjetaTaper />
 
       {(perfil.presupuestoSemana > 0 || faltan >= 0) && (
         <Tarjeta>

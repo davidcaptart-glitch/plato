@@ -48,6 +48,11 @@ export function useDiaryActions() {
         );
       },
 
+      /** Un plato ya calculado, por ejemplo del menú de Táper. */
+      addDish(day: DayKey, mealType: MealType, item: LoggedItem) {
+        add(day, mealType, [item], t('diary.toastAdded', { name: item.name, meal: mealLabel(mealType, lang) }));
+      },
+
       /** Add a complete meal eaten on another day (fresh ids, same amounts). */
       addPastMeal(day: DayKey, mealType: MealType, entries: Entry[], label: string) {
         add(

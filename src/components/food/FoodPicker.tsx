@@ -1,16 +1,18 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Globe, Loader2, Plus, ScanLine, Search, X } from 'lucide-react';
+import { ArrowLeft, Globe, Loader2, Plus, ScanLine, Search, Star, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { AmountInput, parseAmount } from '@/components/AmountInput';
+import { aTexto } from '@/components/plan/campos';
 import { MacroPills } from '@/components/diary/MacroPills';
 import { searchFoods, type FoodDraft } from '@/data/foods';
 import { lookupBarcode, offToDraft, searchProducts, type OffProduct } from '@/data/openFoodFacts';
 import type { RecentFood } from '@/data/recentFoods';
 import type { FoodItem, Meal, MealType } from '@/data/types';
 import { useFoods, useMeals, useRecentFoods } from '@/hooks/data';
+import { useFavoritos } from '@/hooks/plan';
 import { useDiaryActions } from '@/hooks/useDiaryActions';
 import { formatPrice } from '@/lib/currency';
 import type { DayKey } from '@/lib/dates';
@@ -31,7 +33,7 @@ type Step =
   | { name: 'amount'; food: FoodItem }
   | { name: 'create'; prefill?: Partial<FoodDraft> };
 
-type Tab = 'recent' | 'meals' | 'all';
+type Tab = 'recent' | 'favoritos' | 'meals' | 'all';
 
 const finePointer = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches;
 
@@ -202,6 +204,12 @@ function Browse({
     }
   };
 
+  const { favoritos } = useFavoritos();
+  const favs = useMemo(
+    () => foods.filter((f) => favoritos.has(f.barcode)).map((food): RecentFood => recent.find((r) => r.food.barcode === food.barcode) ?? { food, lastUsed: 0, uses: 0 }),
+    [foods, favoritos, recent],
+  );
+
   const showMeals = target.kind === 'diary';
   const effectiveTab: Tab = tab === 'recent' && recent.length === 0 ? 'all' : tab;
 
@@ -285,39 +293,27 @@ function Browse({
         </>
       ) : (
         <>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             <Chip active={effectiveTab === 'recent'} onClick={() => setTab('recent')} disabled={!recent.length}>{t('picker.tabRecent')}</Chip>
+            <Chip active={effectiveTab === 'favoritos'} onClick={() => setTab('favoritos')}>Favoritos</Chip>
             {showMeals && <Chip active={effectiveTab === 'meals'} onClick={() => setTab('meals')}>{t('picker.tabMeals')}</Chip>}
             <Chip active={effectiveTab === 'all'} onClick={() => setTab('all')}>{t('picker.tabAll')}</Chip>
           </div>
 
           {effectiveTab === 'recent' && (
             <List>
-              {recent.map((r) => {
-                const amount = r.lastAmount ?? r.food.servingSize;
-                return (
-                  <div key={r.food.barcode} className="flex items-center gap-2">
-                    <button type="button" onClick={() => onPick(r.food)} className={cn(lineClass, 'flex-1')}>
-                      <LineText title={r.food.name} subtitle={r.food.brand} />
-                      <span className="whitespace-nowrap text-right text-sm text-muted-foreground tabular-nums">
-                        {round(amount, 1)} g<br />
-                        {Math.round(nutritionFor(r.food, amount).calories)} kcal
-                      </span>
-                    </button>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-10 w-10 flex-shrink-0"
-                      onClick={() => onQuickAdd(r)}
-                      aria-label={`${t('common.add')} ${round(amount, 1)} g ${r.food.name}`}
-                      title={`${t('common.add')} ${round(amount, 1)} g`}
-                    >
-                      <Plus className="h-5 w-5" />
-                    </Button>
-                  </div>
-                );
-              })}
+              {recent.map((r) => <FilaRapida key={r.food.barcode} r={r} onPick={onPick} onQuickAdd={onQuickAdd} />)}
             </List>
+          )}
+
+          {effectiveTab === 'favoritos' && (
+            favs.length ? (
+              <List>
+                {favs.map((r) => <FilaRapida key={r.food.barcode} r={r} onPick={onPick} onQuickAdd={onQuickAdd} />)}
+              </List>
+            ) : (
+              <p className="py-6 text-center text-sm text-muted-foreground">Aún no hay favoritos. Abre un alimento y toca la estrella.</p>
+            )
           )}
 
           {effectiveTab === 'meals' && (
@@ -354,6 +350,33 @@ function Browse({
   );
 }
 
+/** Un alimento con su última cantidad y un botón para añadirlo de un toque. */
+function FilaRapida({ r, onPick, onQuickAdd }: { r: RecentFood; onPick: (food: FoodItem) => void; onQuickAdd: (r: RecentFood) => void }) {
+  const { t } = useI18n();
+  const amount = r.lastAmount ?? r.food.servingSize;
+  return (
+    <div className="flex items-center gap-2">
+      <button type="button" onClick={() => onPick(r.food)} className={cn(lineClass, 'min-w-0 flex-1')}>
+        <LineText title={r.food.name} subtitle={r.food.brand} />
+        <span className="whitespace-nowrap text-right text-sm text-muted-foreground tabular-nums">
+          {round(amount, 1)} g<br />
+          {Math.round(nutritionFor(r.food, amount).calories)} kcal
+        </span>
+      </button>
+      <Button
+        variant="outline"
+        size="icon"
+        className="h-10 w-10 flex-shrink-0"
+        onClick={() => onQuickAdd(r)}
+        aria-label={`${t('common.add')} ${round(amount, 1)} g ${r.food.name}`}
+        title={`${t('common.add')} ${round(amount, 1)} g`}
+      >
+        <Plus className="h-5 w-5" />
+      </Button>
+    </div>
+  );
+}
+
 function AmountStep({
   food, lastAmount, addLabel, onAdd, allowContinue,
 }: {
@@ -364,6 +387,8 @@ function AmountStep({
   allowContinue: boolean;
 }) {
   const { t } = useI18n();
+  const { favoritos, alternar } = useFavoritos();
+  const favorito = favoritos.has(food.barcode);
   const [amount, setAmount] = useState(String(round(lastAmount ?? food.servingSize ?? 100, 1)));
   const grams = parseAmount(amount);
   const n = nutritionFor(food, grams);
@@ -380,9 +405,14 @@ function AmountStep({
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-lg font-semibold leading-snug">{food.name}</h3>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-lg font-semibold leading-snug">{food.name}</h3>
+          <Button variant="ghost" size="icon" className="-mt-1.5 h-10 w-10 flex-none" aria-label="Favorito" aria-pressed={favorito} onClick={() => alternar(food.barcode)}>
+            <Star className={cn('h-5 w-5', favorito && 'fill-amber-400 text-amber-500')} />
+          </Button>
+        </div>
         <p className="text-sm text-muted-foreground">
-          {[food.brand, `${t('picker.per100g')}: ${Math.round(per100.calories)} kcal · P ${round(per100.protein, 1)} · C ${round(per100.carbs, 1)} · F ${round(per100.fat, 1)}`]
+          {[food.brand, `${t('picker.per100g')}: ${Math.round(per100.calories)} kcal · P ${aTexto(per100.protein)} · H ${aTexto(per100.carbs)} · G ${aTexto(per100.fat)}`]
             .filter(Boolean)
             .join(' — ')}
         </p>

@@ -4,10 +4,13 @@ import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Toolt
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChartTooltip } from '@/components/progress/ChartTooltip';
+import { CosteSemanal } from '@/components/progress/CosteSemanal';
+import { RevisionSemanal } from '@/components/plan/AjusteSemanal';
+import { SensacionesResumen } from '@/components/plan/Sensaciones';
 import { WeightCard } from '@/components/progress/WeightCard';
 import type { Entry } from '@/data/types';
 import { useRange } from '@/hooks/data';
-import { useObjetivos } from '@/hooks/plan';
+import { useHoy, useObjetivos } from '@/hooks/plan';
 import { addDays, dayStart, todayKey, type DayKey } from '@/lib/dates';
 import { currencySymbol, formatPrice, getDefaultCurrency } from '@/lib/currency';
 import { dateLocale, useI18n } from '@/lib/i18n';
@@ -83,7 +86,7 @@ export default function ProgressPage() {
   const { lang, t } = useI18n();
   const locale = dateLocale(lang);
   const [days, setDays] = useState<(typeof RANGES)[number]>(7);
-  const today = todayKey();
+  const today = useHoy();
   const { data, ready } = useRange(addDays(today, -(days - 1)), today);
   const s = useMemo(() => summarize(data, today, days), [data, today, days]);
   const objetivos = useObjetivos(useMemo(() => s.series.map((d) => d.day), [s]));
@@ -94,11 +97,21 @@ export default function ProgressPage() {
     const media = (f: (o: (typeof lista)[number]) => number) => (lista.length ? lista.reduce((a, o) => a + f(o), 0) / lista.length : 0);
     return { calories: media((o) => o.kcal), protein: media((o) => o.proteina), carbs: media((o) => o.hidratos), fat: media((o) => o.grasa), fiber: media((o) => o.fibra) };
   }, [objetivos, s, today]);
+  // Adherencia: días completos cerca de las calorías (±10 %) y con al menos el 90 % de la proteína.
+  const adherencia = useMemo(() => {
+    const dias = s.series.filter((d) => d.items > 0 && d.day !== today).flatMap((d) => {
+      const o = objetivos?.get(d.day);
+      return o ? [{ kcal: Math.abs(d.kcal / o.kcal - 1) <= 0.1, proteina: d.protein >= o.proteina * 0.9 }] : [];
+    });
+    return { dias: dias.length, kcal: dias.filter((d) => d.kcal).length, proteina: dias.filter((d) => d.proteina).length };
+  }, [objetivos, s, today]);
   const currency = data?.[0]?.item.currency ?? getDefaultCurrency();
 
   return (
     <div className="space-y-4">
       <PageHeader icon={BarChart2} title={t('progress.title')} />
+
+      <RevisionSemanal hoy={today} />
 
       <div className="flex gap-1.5" role="tablist" aria-label={t('progress.rangeAria')}>
         {RANGES.map((r) => (
@@ -197,6 +210,14 @@ export default function ProgressPage() {
                   </div>
                 ))}
               </div>
+              <dl className="mt-4 space-y-1.5 border-t border-gray-100 pt-3 text-sm">
+                {([['Días cerca de tus calorías (±10 %)', adherencia.kcal], ['Días con la proteína cumplida', adherencia.proteina]] as const).map(([nombre, v]) => (
+                  <div key={nombre} className="flex justify-between gap-3">
+                    <dt>{nombre}</dt>
+                    <dd className="flex-none font-semibold tabular-nums">{v} de {adherencia.dias}</dd>
+                  </div>
+                ))}
+              </dl>
               <p className="mt-3 text-xs text-muted-foreground">
                 {t('progress.basedOnDays', { n: s.completeDays, dayWord: s.completeDays === 1 ? t('progress.daySingular') : t('progress.dayPlural') })}
               </p>
@@ -213,6 +234,8 @@ export default function ProgressPage() {
       )}
 
       <WeightCard />
+      <CosteSemanal hoy={today} />
+      <SensacionesResumen dias={s.series.map((d) => d.day)} />
     </div>
   );
 }

@@ -48,7 +48,7 @@ export default function ConfiguracionPage({ plan }: { plan: Plan }) {
       await addWeight(uid, perfil.pesoKg!, new Date());
       // Pide al navegador que no borre los datos si falta espacio. Si dice que no, todo sigue igual.
       void navigator.storage?.persist?.().catch(() => undefined);
-      await guardarPlan({ ...plan, perfil: perfil as Perfil, semana });
+      await guardarPlan({ ...plan, perfil: perfil as Perfil, semana, desde: todayKey() });
     } catch (e) {
       reportError(e, 'No se ha podido guardar');
       setGuardando(false);

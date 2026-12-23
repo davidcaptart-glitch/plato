@@ -8,7 +8,7 @@
  *
  * Todo son funciones puras: sin pantalla, sin almacenamiento y sin reloj.
  */
-import type { Carga, Perfil, Plan, Regulacion } from './tipos';
+import type { Ajuste, Carga, Perfil, Plan, Regulacion, Sensacion } from './tipos';
 
 export const REGULACION: Regulacion = {
   factorVida: 1.3,
@@ -54,7 +54,7 @@ export const semanaVacia = (): Carga[] => Array.from({ length: 7 }, () => ({ ...
 export type TipoDia = 'descanso' | 'fuerza' | 'suave' | 'duro';
 
 export interface Paso {
-  clave: 'base' | 'running' | 'fuerza' | 'objetivo' | 'minimo';
+  clave: 'base' | 'running' | 'fuerza' | 'objetivo' | 'ajuste' | 'minimo';
   kcal: number;
   texto: string;
 }
@@ -82,6 +82,9 @@ export function edad(nacimiento: string, dia: string): number {
 
 export const imc = (pesoKg: number, alturaCm: number) => pesoKg / (alturaCm / 100) ** 2;
 
+export const imcBajo = (pesoKg: number, alturaCm: number) => imc(pesoKg, alturaCm) < IMC_BAJO;
+export const SIN_AJUSTE_BAJA = 'No recorto más porque tu peso ya está por debajo de lo recomendable para tu altura.';
+
 export function metabolismoBasal(p: Pick<Perfil, 'sexo' | 'alturaCm'>, pesoKg: number, anos: number): number {
   return 10 * pesoKg + 6.25 * p.alturaCm - 5 * anos + (p.sexo === 'hombre' ? 5 : -161);
 }
@@ -100,10 +103,21 @@ export function diaSemana(dia: string): number {
 export const cargaDe = (plan: Pick<Plan, 'semana' | 'dias'>, dia: string): Carga =>
   plan.dias[dia] ?? plan.semana[diaSemana(dia)] ?? SIN_CARGA;
 
+/** Tope de la suma de todos los ajustes. */
+export const limitarAjuste = (kcal: number) => Math.min(500, Math.max(-400, kcal));
+
+/** kcal que suman ese día los ajustes aceptados hasta entonces. */
+export const ajusteEn = (plan: Pick<Plan, 'ajustes'>, dia: string): number =>
+  limitarAjuste(plan.ajustes.reduce((s, a) => (a.aceptado && a.fecha <= dia ? s + a.kcal : s), 0));
+
+/** Objetivo de un día con todo lo que hay en el plan. */
+export const objetivoDe = (plan: Plan, perfil: Perfil, dia: string, pesajes: ReadonlyArray<{ weight: number; date: number }>): ObjetivoDia =>
+  objetivoDelDia(perfil, cargaDe(plan, dia), pesoEn(dia, pesajes, perfil), dia, ajusteEn(plan, dia));
+
 const r10 = (n: number) => Math.round(n / 10) * 10;
 const es = (n: number, dec = 1) => String(Math.round(n * 10 ** dec) / 10 ** dec).replace('.', ',');
 
-export function objetivoDelDia(perfil: Perfil, carga: Carga, pesoKg: number, dia: string): ObjetivoDia {
+export function objetivoDelDia(perfil: Perfil, carga: Carga, pesoKg: number, dia: string, ajuste = 0): ObjetivoDia {
   const g = perfil.regulacion;
   const notas: string[] = [];
   const basal = metabolismoBasal(perfil, pesoKg, edad(perfil.nacimiento, dia));
@@ -131,16 +145,20 @@ export function objetivoDelDia(perfil: Perfil, carga: Carga, pesoKg: number, dia
   }
 
   const gasto = pasos.reduce((s, p) => s + p.kcal, 0);
+  const flaco = imcBajo(pesoKg, perfil.alturaCm);
   if (perfil.objetivo === 'musculo' && g.superavit > 0) {
     pasos.push({ clave: 'objetivo', kcal: r10(gasto * g.superavit / 100), texto: `Un ${es(g.superavit)} % más para ganar músculo sin acumular mucha grasa` });
   } else if (perfil.objetivo === 'grasa') {
-    const flaco = imc(pesoKg, perfil.alturaCm) < IMC_BAJO;
     if (perfil.avisoSalud) notas.push('No aplico déficit porque marcaste una condición de salud: eso debe decidirlo un profesional sanitario.');
     else if (flaco) notas.push('No aplico déficit porque tu peso ya está por debajo de lo recomendable para tu altura.');
     else if (g.deficit > 0) {
       pasos.push({ clave: 'objetivo', kcal: -r10(gasto * Math.min(20, g.deficit) / 100), texto: `Un ${es(Math.min(20, g.deficit))} % menos para perder grasa sin perder músculo` });
     }
   }
+
+  // Un ajuste a la baja es un recorte más: tampoco se aplica con aviso de salud o peso bajo.
+  const cambio = ajuste < 0 && (perfil.avisoSalud || flaco) ? 0 : ajuste;
+  if (cambio) pasos.push({ clave: 'ajuste', kcal: cambio, texto: 'Cambio que aceptaste al ver cómo evoluciona tu peso' });
 
   let kcal = pasos.reduce((s, p) => s + p.kcal, 0);
   const suelo = Math.ceil(Math.max(basal, MINIMO_ABSOLUTO[perfil.sexo], g.minimoKcal) / 10) * 10;
@@ -158,7 +176,8 @@ export function objetivoDelDia(perfil: Perfil, carga: Carga, pesoKg: number, dia
   const resto = Math.max(0, kcal - proteina * 4);
   const grasaMin = Math.min(resto, Math.max(pesoRef * GRASA_MIN_GKG * 9, kcal * GRASA_MIN_PCT));
   const grasaMax = Math.max(grasaMin, kcal * GRASA_MAX_PCT);
-  const pedidos = pesoRef * gkg * 4;
+  // El ajuste va entero a hidratos; la grasa solo se mueve si los hidratos no pueden.
+  const pedidos = Math.max(0, pesoRef * gkg * 4 + cambio);
   const grasaKcal = Math.min(grasaMax, Math.max(grasaMin, resto - pedidos));
   const hidratosKcal = resto - grasaKcal;
   if (hidratosKcal < pedidos - 40) notas.push(`Las calorías de hoy no dan para ${es(gkg)} g/kg de hidratos: bajo los hidratos y mantengo la proteína y la grasa mínima.`);
@@ -269,5 +288,25 @@ export function normalizarPlan(v: unknown, hoy: string): Plan {
   const semana = Array.isArray(o.semana) ? o.semana : [];
   const dias: Record<string, Carga> = {};
   for (const [dia, c] of Object.entries(objeto(o.dias))) if (esFecha(dia)) dias[dia] = normalizarCarga(c);
-  return { perfil: valido ? perfil : null, semana: Array.from({ length: 7 }, (_, i) => normalizarCarga(semana[i])), dias };
+  const sensaciones: Record<string, Sensacion> = {};
+  const nota = (x: unknown) => (Number.isInteger(x) && (x as number) >= 1 && (x as number) <= 5 ? (x as number) : undefined);
+  for (const [dia, s] of Object.entries(objeto(o.sensaciones))) {
+    const hambre = nota(objeto(s).hambre);
+    const energia = nota(objeto(s).energia);
+    if (esFecha(dia) && (hambre || energia)) sensaciones[dia] = { ...(hambre ? { hambre } : {}), ...(energia ? { energia } : {}) };
+  }
+  const ajustes = (Array.isArray(o.ajustes) ? o.ajustes : [])
+    .map(objeto)
+    .filter((a) => esFecha(a.fecha) && Number.isFinite(a.kcal))
+    .map((a): Ajuste => ({ fecha: a.fecha, kcal: Math.round(entre(a.kcal, [-900, 900], 0)), aceptado: a.aceptado === true, motivo: typeof a.motivo === 'string' ? a.motivo.slice(0, 500) : '' }))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  return {
+    perfil: valido ? perfil : null,
+    semana: Array.from({ length: 7 }, (_, i) => normalizarCarga(semana[i])),
+    dias,
+    sensaciones,
+    ajustes,
+    favoritos: Array.isArray(o.favoritos) ? [...new Set(o.favoritos.filter((x: unknown): x is string => typeof x === 'string' && !!x))] : [],
+    desde: esFecha(o.desde) ? o.desde : '',
+  };
 }

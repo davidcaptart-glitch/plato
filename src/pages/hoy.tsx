@@ -4,6 +4,9 @@ import { NotebookPen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CargaDialog, textoCarga } from '@/components/plan/CargaDialog';
+import { AvisoAjuste } from '@/components/plan/AjusteSemanal';
+import { SensacionesDia } from '@/components/plan/Sensaciones';
+import { RepetirAyer } from '@/components/diary/RepetirAyer';
 import { Tarjeta } from '@/components/plan/campos';
 import { ResumenDia } from '@/components/plan/ResumenDia';
 import { useDay, useRange } from '@/hooks/data';
@@ -16,7 +19,7 @@ import { cn } from '@/lib/utils';
 import { cargaDe, type Paso } from '@/plan/calculo';
 
 const NOMBRE_PASO: Record<Paso['clave'], string> = {
-  base: 'Gasto base', running: 'Running', fuerza: 'Fuerza', objetivo: 'Tu objetivo', minimo: 'Mínimo seguro',
+  base: 'Gasto base', running: 'Running', fuerza: 'Fuerza', objetivo: 'Tu objetivo', ajuste: 'Ajuste por tu peso', minimo: 'Mínimo seguro',
 };
 const fechaLarga = (d: DayKey) => {
   const s = dayNoon(d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -57,12 +60,17 @@ export default function HoyPage() {
         </p>
       )}
 
+      <AvisoAjuste hoy={hoy} />
+
       <Tarjeta>
         <ResumenDia objetivo={o} comido={view.nutrition} />
         <Button asChild className="mt-4 h-12 w-full text-base">
           <Link href="/diary" onClick={() => setSelectedDay(hoy)}><NotebookPen /> Registrar comida</Link>
         </Button>
+        {view.nutrition.calories === 0 && <RepetirAyer dia={hoy} className="mt-2 h-12 w-full text-base" />}
       </Tarjeta>
+
+      <SensacionesDia dia={hoy} />
 
       <Tarjeta titulo="Por qué estos números">
         <dl className="divide-y divide-gray-100">

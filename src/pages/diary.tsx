@@ -5,6 +5,7 @@ import { ResumenDia } from '@/components/plan/ResumenDia';
 import { DateNavigation } from '@/components/diary/DateNavigation';
 import { EntryEditor } from '@/components/diary/EntryEditor';
 import { MealSection } from '@/components/diary/MealSection';
+import { RepetirAyer } from '@/components/diary/RepetirAyer';
 import { SaveMealDialog } from '@/components/diary/SaveMealDialog';
 import { FoodPicker } from '@/components/food/FoodPicker';
 import { PreviousMealsDialog } from '@/components/diary/PreviousMeals';
@@ -55,6 +56,8 @@ export default function DiaryPage() {
       ) : (
         <Skeleton className="mb-4 h-[180px] rounded-2xl bg-white/70" />
       )}
+
+      <RepetirAyer dia={day} className="mb-4 h-11 w-full bg-white" />
 
       <div className="space-y-4">
         {MEAL_TYPES.map((mealType) =>

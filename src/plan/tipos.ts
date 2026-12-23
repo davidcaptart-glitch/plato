@@ -62,10 +62,31 @@ export interface Perfil {
   regulacion: Regulacion;
 }
 
+/** Cómo se ha sentido un día, de 1 a 5. */
+export interface Sensacion {
+  hambre?: number;
+  energia?: number;
+}
+
+/** Respuesta a una propuesta de ajuste. Los aceptados suman desde su fecha. */
+export interface Ajuste {
+  fecha: string;
+  kcal: number;
+  aceptado: boolean;
+  motivo: string;
+}
+
 export interface Plan {
   perfil: Perfil | null;
   /** Semana tipo, de lunes a domingo. */
   semana: Carga[];
   /** Cambios de un día concreto; mandan sobre la semana tipo. */
   dias: Record<string, Carga>;
+  sensaciones: Record<string, Sensacion>;
+  /** Por fecha, del más antiguo al más reciente. */
+  ajustes: Ajuste[];
+  /** Códigos de los alimentos favoritos. */
+  favoritos: string[];
+  /** Desde cuándo valen el objetivo y la regulación actuales. Vacío = desde siempre. */
+  desde: string;
 }

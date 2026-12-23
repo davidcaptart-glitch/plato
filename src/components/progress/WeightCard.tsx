@@ -13,10 +13,13 @@ import { dateLocale, useI18n } from '@/lib/i18n';
 import { background } from '@/lib/notify';
 import { num } from '@/lib/nutrition';
 import { round } from '@/lib/format';
+import { dayNoon } from '@/lib/dates';
+import { conSigno, tendenciaPeso } from '@/plan/ajuste';
 import { ChartTooltip } from './ChartTooltip';
 
 const coma = (n: number) => String(n).replace('.', ',');
 const LINE = '#2c7a7b';
+const PUNTO = '#94a3b8';
 
 export function WeightCard() {
   const { lang, t } = useI18n();
@@ -29,7 +32,7 @@ export function WeightCard() {
   const target = plan?.perfil?.pesoObjetivoKg;
   const monthAgo = logs.find((l) => l.date <= Date.now() - 28 * 86_400_000)?.weight;
   const data = useMemo(
-    () => [...logs].reverse().map((l) => ({ t: l.date, weight: l.weight })),
+    () => tendenciaPeso(logs).map((p) => ({ t: dayNoon(p.dia).getTime(), weight: p.peso, tendencia: p.tendencia })),
     [logs],
   );
 
@@ -44,13 +47,13 @@ export function WeightCard() {
         <Tile label={t('weight.current')} value={current ? `${coma(round(current, 1))} kg` : '–'} />
         <Tile
           label={t('weight.fourWeeks')}
-          value={current && monthAgo ? `${current - monthAgo > 0 ? '+' : ''}${coma(round(current - monthAgo, 1))} kg` : '–'}
+          value={current && monthAgo ? `${conSigno(current - monthAgo, 1)} kg` : '–'}
         />
-        <Tile label={t('weight.toTarget')} value={current && target ? `${coma(round(Math.abs(current - target), 1))} kg` : target ? `${target} kg` : '–'} />
+        <Tile label={t('weight.toTarget')} value={current && target ? `${coma(round(Math.abs(current - target), 1))} kg` : target ? `${coma(target)} kg` : '–'} />
       </div>
 
       {data.length > 1 && (
-        <div className="mt-4 h-40" aria-label={t('weight.chartAria')}>
+        <div className="mb-6 mt-4 h-40" aria-label={t('weight.chartAria')}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="#eef0f2" />
@@ -67,7 +70,7 @@ export function WeightCard() {
               />
               <YAxis
                 domain={['dataMin - 1', 'dataMax + 1']}
-                tickFormatter={(v) => String(Math.round(v))}
+                tickFormatter={(v) => coma(round(v, 1))}
                 tick={{ fontSize: 11, fill: '#6b7280' }}
                 axisLine={false}
                 tickLine={false}
@@ -79,14 +82,22 @@ export function WeightCard() {
                   active && payload?.[0] ? (
                     <ChartTooltip
                       title={new Date(payload[0].payload.t).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })}
-                      rows={[{ label: t('weight.title'), value: `${round(payload[0].payload.weight, 1)} kg`, color: LINE }]}
+                      rows={[
+                        { label: t('weight.title'), value: `${coma(round(payload[0].payload.weight, 1))} kg`, color: PUNTO },
+                        { label: 'Tendencia', value: `${coma(round(payload[0].payload.tendencia, 1))} kg`, color: LINE },
+                      ]}
                     />
                   ) : null
                 }
               />
-              <Line type="monotone" dataKey="weight" stroke={LINE} strokeWidth={2} dot={data.length < 20 ? { r: 3, fill: LINE } : false} activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }} />
+              <Line dataKey="weight" stroke="none" isAnimationActive={false} dot={{ r: 2.5, fill: PUNTO, stroke: 'none' }} activeDot={{ r: 4, fill: PUNTO }} />
+              <Line type="monotone" dataKey="tendencia" stroke={LINE} strokeWidth={2.5} isAnimationActive={false} dot={false} activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }} />
             </LineChart>
           </ResponsiveContainer>
+          <p className="flex justify-center gap-4 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: PUNTO }} /> Pesajes</span>
+            <span className="flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: LINE }} /> Tendencia</span>
+          </p>
         </div>
       )}
 

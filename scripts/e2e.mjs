@@ -141,6 +141,30 @@ const pruebas = {
     await p.getByText('registrados').first().waitFor();
     assert.ok(!(await p.getByText('0,00 € de 40,00 €').count()), 'el coste cuenta en el presupuesto');
 
+    // Favorito, y repetir el día anterior desde mañana.
+    await p.getByRole('link', { name: 'Registrar', exact: true }).click();
+    await boton(p, 'Añadir alimento a Cena').click();
+    await p.getByRole('dialog').getByText('Lentejas').first().click();
+    await boton(p, 'Favorito').click();
+    await p.locator('[aria-label=Favorito][aria-pressed=true]').waitFor();
+    await foto(p, '13-favorito');
+    await boton(p, 'Volver').click();
+    await boton(p, 'Favoritos').click();
+    await p.getByRole('dialog').getByRole('button', { name: /^Añadir .*Lentejas/ }).waitFor();
+    await p.keyboard.press('Escape');
+    await p.getByRole('dialog').waitFor({ state: 'detached' });
+    await p.getByRole('button', { name: /día siguiente/i }).click();
+    await boton(p, 'Repetir el día anterior').click();
+    await p.getByRole('button', { name: 'Editar Lentejas' }).waitFor();
+    await p.getByText('1 alimento copiado').waitFor();
+    assert.equal(await boton(p, 'Repetir el día anterior').count(), 0, 'no se puede duplicar');
+    await boton(p, 'Deshacer').first().click();
+    await boton(p, 'Repetir el día anterior').waitFor();
+    await p.getByRole('link', { name: 'Hoy' }).click();
+    await boton(p, 'Hambre 2 de 5').click();
+    await boton(p, 'Energía 4 de 5').click();
+    await p.locator('[aria-label="Hambre 2 de 5"][aria-pressed=true]').waitFor();
+
     const antes = await kcal(p);
     await p.getByRole('link', { name: 'Progreso' }).click();
     await boton(p, 'Anotar').click();
@@ -166,6 +190,8 @@ const pruebas = {
     assert.equal(copia.format, 'plato-copia');
     assert.equal(copia.entries.length, 1);
     assert.equal(copia.weights.length, 2);
+    assert.equal(copia.plan.favoritos.length, 1);
+    assert.deepEqual(Object.values(copia.plan.sensaciones), [{ hambre: 2, energia: 4 }]);
 
     await boton(p, 'Borrar todos mis datos').click();
     await p.getByRole('alertdialog').getByRole('button', { name: 'Eliminar' }).click();
@@ -210,6 +236,63 @@ const pruebas = {
     await ctx.setOffline(true);
     await p.goto(BASE);
     await p.getByTestId('kcal').waitFor();
+    assert.deepEqual(errores, []);
+  },
+  async 'tres semanas estancado: propone, explica, y solo cambia si aceptas'() {
+    const { p, errores } = await abrir();
+    await configurar(p);
+    // Copia con 21 días comiendo lo pedido y el peso plano, sin entreno para que el objetivo sea fijo.
+    await p.getByRole('link', { name: 'Ajustes' }).click();
+    const [descarga] = await Promise.all([p.waitForEvent('download'), boton(p, 'Guardar copia').click()]);
+    const archivo = `${CAPTURAS}/semanas.json`;
+    await descarga.saveAs(archivo);
+    const copia = JSON.parse(readFileSync(archivo, 'utf8'));
+    copia.plan = { ...copia.plan, semana: [], dias: {}, desde: '' };
+    const base = copia.weights[0].date;
+    for (let i = 1; i <= 21; i++) {
+      const f = new Date(base - i * 86400000);
+      const day = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
+      copia.plan.sensaciones[day] = { hambre: 1 + (i % 4), energia: 5 - (i % 3) };
+      copia.weights.push({ id: `p${i}`, weight: 75.5 + (i % 2 ? 0.3 : -0.3), date: f.getTime() });
+      copia.entries.push({ id: `e${i}`, day, mealType: 'lunch', position: 1, createdAt: f.getTime(), item: { id: `e${i}`, foodId: '', name: 'Menú del día', servingSize: 900, servingUnit: 'g', calories: 2370, protein: 140, carbs: 300, fat: 60, fiber: 30, sugar: 0, sodium: 0, price: 6.5, currency: 'EUR' } });
+    }
+    writeFileSync(archivo, JSON.stringify(copia));
+    await p.getByRole('link', { name: 'Recuperar copia' }).click();
+    await p.locator('input[type=file]').setInputFiles(archivo);
+    await boton(p, 'Recuperar copia').click();
+    await p.getByText('Propongo +').waitFor();
+    const antes = await kcal(p);
+    const prote = await p.getByTestId('Proteína').locator('dd').first().innerText();
+    await sinDesborde(p, 'Hoy con propuesta');
+    await p.screenshot({ path: `${CAPTURAS}/14-propuesta.png` });
+    await p.getByRole('link', { name: 'Progreso' }).click();
+    await p.getByText('Gasto medio real').waitFor();
+    assert.equal(await p.getByText('Días con la proteína cumplida').count(), 1);
+    await sinDesborde(p, 'Progreso con datos');
+    await foto(p, '15-revision');
+    for (const [titulo, n] of [['Día medio frente al objetivo', '16-adherencia'], ['Pesajes', '17-peso'], ['Hambre y energía', '18-coste']]) {
+      await p.getByText(titulo).first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      await p.waitForTimeout(300);
+      await foto(p, n);
+    }
+    await p.getByRole('link', { name: 'Hoy' }).click();
+    assert.equal(await kcal(p), antes, 'nada cambia sin aceptar');
+    await boton(p, 'Aceptar').click();
+    await p.getByText('Ajuste por tu peso').waitFor();
+    const despues = await kcal(p);
+    assert.ok(despues - antes >= 100 && despues - antes <= 150, `${antes} → ${despues}`);
+    assert.equal(await p.getByTestId('Proteína').locator('dd').first().innerText(), prote, 'la proteína no cambia');
+    assert.equal(await p.getByText('Propongo +').count(), 0);
+    await p.reload();
+    await p.getByTestId('kcal').waitFor();
+    assert.equal(await kcal(p), despues, 'se conserva al recargar');
+    await p.getByRole('link', { name: 'Progreso' }).click();
+    await p.getByText('Aún no puedo opinar').waitFor();
+    await foto(p, '19-esperando');
+    await p.getByText('Cambios anteriores').click();
+    await boton(p, 'Quitar los cambios').click();
+    await p.getByRole('link', { name: 'Hoy' }).click();
+    await p.waitForFunction((k) => Number(document.querySelector('[data-testid=kcal]')?.innerText.replace(/[^\d]/g, '')) === k, antes);
     assert.deepEqual(errores, []);
   },
   async 'con aviso de salud no hay déficit'() {

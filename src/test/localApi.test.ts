@@ -11,6 +11,10 @@ const plan = {
   },
   semana,
   dias: { '2026-12-23': { running: null, fuerza: { minutos: 45, intensidad: 'media' } } },
+  sensaciones: { '2026-12-23': { hambre: 2, energia: 4 } },
+  ajustes: [{ fecha: '2026-12-20', kcal: 120, aceptado: true, motivo: 'x' }],
+  favoritos: ['tofu-1'],
+  desde: '2026-12-01',
 };
 
 beforeEach(() => {

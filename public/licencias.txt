@@ -30,7 +30,7 @@ SOFTWARE.
 
 ## openCalory (https://github.com/Venky-94/openCalory)
 
-Fórmulas de src/plan/calculo.ts.
+Fórmulas de src/plan/calculo.ts, y tendencia de peso y gasto observado de src/plan/ajuste.ts.
 
 MIT License
 

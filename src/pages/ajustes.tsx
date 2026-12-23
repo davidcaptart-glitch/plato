@@ -51,7 +51,8 @@ function Ajustes({ plan, perfil }: { plan: Plan; perfil: Perfil }) {
     const e = erroresPerfil(nuevo, todayKey());
     setErrores(e);
     if (Object.keys(e).length) return toast.error('Revisa los campos marcados');
-    background(guardarPlan({ ...plan, perfil: nuevo as Perfil }));
+    // Con otro objetivo, el ritmo de peso que se busca es otro: la revisión empieza de cero.
+    background(guardarPlan({ ...plan, perfil: nuevo as Perfil, ...(nuevo.objetivo !== perfil.objetivo ? { desde: todayKey() } : {}) }));
     setSucio(false);
     toast.success('Guardado');
   };
@@ -116,7 +117,7 @@ function Calculo({ plan, perfil }: { plan: Plan; perfil: Perfil }) {
   const [v, setV] = useState(() => textos(perfil.regulacion));
   const [e, setE] = useState<Partial<Record<keyof Regulacion, string>>>({});
   const guardar = (r: Regulacion) => {
-    background(guardarPlan({ ...plan, perfil: { ...perfil, regulacion: r } }));
+    background(guardarPlan({ ...plan, perfil: { ...perfil, regulacion: r }, desde: todayKey() }));
     setV(textos(r));
     setE({});
     toast.success('Cálculo actualizado');

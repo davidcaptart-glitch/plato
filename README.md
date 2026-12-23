@@ -12,7 +12,7 @@ Forma parte de una futura suite (Objetivo, Zancada, Dominada, Plato, Táper), pe
 
 - **Fase 0 (hecha):** app en español, instalable y sin conexión, con copia de seguridad.
 - **Fase 1 (hecha):** configuración inicial, semana de entreno, objetivo del día con el desglose de cada número y límites seguros. También funcionan ya el diario, los códigos de barras, los platos guardados, el coste y el peso, que vienen de Nutrito.
-- Fase 2: repetir ayer, favoritos, hambre, energía y ajuste semanal explicado.
+- **Fase 2 (hecha):** repetir el día anterior, favoritos, hambre y energía, adherencia, coste por semana, tendencia de peso y ajuste de calorías explicado, que aceptas o descartas.
 - Fase 3: orden para Táper y comprobación del menú.
 - Fase 4: contrato de datos con el resto de la suite.
 
@@ -21,6 +21,10 @@ El plan completo está en [docs/propuesta.md](docs/propuesta.md).
 ## Cómo calcula
 
 Calorías = gasto en reposo (Mifflin-St Jeor) × vida diaria + running + fuerza ± objetivo. La proteína es fija, los hidratos suben con el running y la grasa es el resto, con un mínimo y un máximo. Nunca baja del gasto en reposo ni de 1500 kcal (hombres) o 1200 kcal (mujeres). Todo está en [src/plan/calculo.ts](src/plan/calculo.ts), en funciones puras con pruebas.
+
+### Ajuste de calorías
+
+Con al menos dos semanas de datos, Plato compara el ritmo de tu peso con el que buscas (por ejemplo, +0,1 a +0,25 kg por semana al ganar músculo). Si no encaja, propone entre 100 y 150 kcal más o menos al día, todo en hidratos. Espera otras dos semanas antes de proponer otro cambio. No propone nada si faltan registros, si no estás comiendo lo que pide el objetivo o si marcaste una condición de salud. Tampoco recorta con poca energía o mucha hambre. Está en [src/plan/ajuste.ts](src/plan/ajuste.ts).
 
 ## Desarrollo
 

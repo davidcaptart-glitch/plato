@@ -63,6 +63,20 @@ export function useDiaryActions() {
         );
       },
 
+      /** Copia comidas de otro día, cada una en su sitio. */
+      repeatDay(day: DayKey, source: Entry[]) {
+        const now = Date.now();
+        const copies = source.map((e, i): Entry => {
+          const id = newId();
+          return { id, day, mealType: e.mealType, position: now + i, createdAt: now + i, item: { ...e.item, id } };
+        });
+        saveEntries(uid, copies);
+        toast.success(copies.length === 1 ? '1 alimento copiado' : `${copies.length} alimentos copiados`, {
+          duration: 4000,
+          action: { label: t('common.undo'), onClick: () => deleteEntries(uid, day, copies.map((e) => e.id)) },
+        });
+      },
+
       setAmount(entry: Entry, grams: number) {
         if (grams === entry.item.servingSize) return;
         saveEntries(uid, [{ ...entry, item: rescaleItem(entry.item, grams) }]);

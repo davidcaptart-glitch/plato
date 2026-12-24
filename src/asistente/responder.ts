@@ -106,7 +106,7 @@ export function responder(q: Intencion, d: Datos): Respuesta {
     case 'cambiar_entreno': return cambiarEntreno(q, d);
     case 'repetir': return repetir(q, d);
     case 'cambiar_calorias': return {
-      texto: ['No cambio tus calorías ni tus macros desde aquí: salen de tu peso, tu objetivo y lo que entrenas, con un mínimo seguro.', 'Puedes cambiar el objetivo y los gramos por kilo en Ajustes. Si tu peso no va como buscas, Plato te propone un ajuste en Progreso.'],
+      texto: ['No cambio tus calorías ni tus macros desde aquí: salen de tu peso, tu objetivo y lo que entrenas, con un mínimo seguro.', 'Puedes cambiar el objetivo en Consulta y los gramos por kilo en Ajustes. Si tu peso no va como buscas, Plato te propone un ajuste en Progreso.'],
       enlace: { a: '/ajustes', texto: 'Abrir Ajustes' },
     };
   }
@@ -183,7 +183,7 @@ function porque(q: Intencion, d: Datos): Respuesta {
 function comido(q: Intencion, d: Datos): Respuesta {
   const dia = q.dia ?? d.hoy;
   if (dia > d.hoy) return elObjetivo(q, d);
-  if (dia < d.desde) return { texto: [`Aquí solo miro los últimos ${daysBetween(d.desde, d.hoy)} días. Los anteriores están en Registrar.`], enlace: { a: '/diary', texto: 'Abrir Registrar' } };
+  if (dia < d.desde) return { texto: [`Aquí solo miro los últimos ${daysBetween(d.desde, d.hoy)} días. Los anteriores están en tu diario.`], enlace: { a: '/diary', texto: 'Abrir el diario' } };
   const v = delDia(d, dia);
   const cuando = nombreDia(dia, d.hoy);
   const comidas = (q.comida ? [q.comida] : MEAL_TYPES).filter((c) => v.meals[c].entries.length);
@@ -226,7 +226,7 @@ function resumen(q: Intencion, d: Datos): Respuesta {
       ...(ks.some(falta) ? ['«≥» quiere decir que a algún alimento le falta ese dato.'] : []),
     ],
     filas: ks.map(fila),
-    enlace: { a: '/stats', texto: 'Ver Progreso' },
+    enlace: { a: '/stats', texto: 'Ver mi comida al detalle' },
   };
 }
 
@@ -311,7 +311,7 @@ function peso(d: Datos): Respuesta {
       ...(c ? [`Cintura: ${c.cambio !== undefined ? `${conSigno(c.cambio, 1)} cm en ${c.dias} días. ` : ''}${c.texto}`] : []),
     ],
     ...(mes ? { filas: [[mayus(nombreDia(mes.dia, d.hoy)), `${es(mes.peso)} kg`], [mayus(nombreDia(u.dia, d.hoy)), `${es(u.peso)} kg`]] as Array<[string, string]> } : {}),
-    enlace: { a: '/stats', texto: e?.estado === 'propuesta' ? 'Ver la propuesta en Progreso' : 'Ver Progreso' },
+    enlace: { a: '/', texto: e?.estado === 'propuesta' ? 'Ver la propuesta en Consulta' : 'Abrir Consulta' },
   };
 }
 
@@ -358,7 +358,7 @@ function gasto(q: Intencion, d: Datos): Respuesta {
 
 function meta(d: Datos): Respuesta {
   const f = d.perfil.fechaMeta;
-  if (!f) return { texto: ['No tienes una fecha meta. Puedes ponerla en Ajustes.'], enlace: { a: '/ajustes', texto: 'Abrir Ajustes' } };
+  if (!f) return { texto: ['No tienes una fecha meta. Puedes ponerla en tu objetivo.'], enlace: { a: '/objetivo', texto: 'Abrir mi objetivo' } };
   const n = daysBetween(d.hoy, f);
   const fecha = new Date(`${f}T12:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
   return { texto: [n > 0 ? `${n === 1 ? 'Falta 1 día' : `Faltan ${n} días`} para tu fecha meta, el ${fecha}${n >= 14 ? `. Son unas ${Math.round(n / 7)} semanas` : ''}.` : n === 0 ? 'Tu fecha meta es hoy.' : `Tu fecha meta ya pasó, el ${fecha}. Puedes poner otra en Ajustes.`] };

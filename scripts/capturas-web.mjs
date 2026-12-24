@@ -44,18 +44,31 @@ for (let n = 1; n <= 21; n++) {
   const k = KCAL[(dia(n).getDay() + 6) % 7] * (1 + [0.02, -0.05, 0.04, -0.14, 0.01][n % 5]);
   entries.push(apunta(n, 'lunch', 'Comida del día', 900, [Math.round(k), 138 + (n % 4) * 4, Math.round((k - 560 - 720) / 4), 80, 32], 5.4));
 }
-const weights = Array.from({ length: 22 }, (_, n) => ({ id: `p${n}`, weight: Math.round((75.4 - n * 0.026 + [0.2, -0.2, 0.1][n % 3]) * 10) / 10, date: dia(n).getTime() - 12 * 36e5 }));
+const weights = Array.from({ length: 22 }, (_, n) => ({ id: `p${n}`, weight: Math.round((75.4 - n * 0.012 + [0.2, -0.2, 0.1][n % 3]) * 10) / 10, date: dia(n).getTime() - 12 * 36e5 }));
 
 await p.goto(BASE);
 await p.getByRole('button', { name: 'Seguir', exact: true }).waitFor();
 const plan = {
-  perfil: { objetivo: 'musculo', sexo: 'hombre', nacimiento: '1990-06-15', alturaCm: 178, pesoKg: 75, presupuestoSemana: 0, excluidos: [], alergenos: [], minutosCocina: 20, diasTaper: [], avisoSalud: false },
-  semana, agua: { [clave(AHORA)]: 1250 },
+  perfil: { objetivo: 'musculo', metas: ['agilidad', 'musculo'], metaDesde: clave(dia(36)), sexo: 'hombre', nacimiento: '1990-06-15', alturaCm: 178, pesoKg: 75, presupuestoSemana: 0, excluidos: [], alergenos: [], minutosCocina: 20, diasTaper: [], avisoSalud: false },
+  semana, agua: { [clave(AHORA)]: 1250 }, desde: clave(dia(36)),
+  cintura: { [clave(dia(28))]: 84, [clave(dia(1))]: 83.5 },
+  sensaciones: { [clave(dia(33))]: { agilidad: 3 }, [clave(dia(12))]: { agilidad: 3 }, [clave(dia(3))]: { agilidad: 4, energia: 4, hambre: 2 } },
 };
 await p.goto(`${BASE}#/import`);
 await p.locator('input[type=file]').setInputFiles({ name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'plato-copia', version: Number(process.env.COPIA ?? 1), foods: [], meals: [], entries, weights, recent: [], plan })) });
 await p.getByRole('button', { name: 'Recuperar copia' }).click();
-await p.getByTestId('kcal').waitFor();
+await p.getByTestId('objetivo').waitFor();
+// Lo que dejan Dominada y Zancada en el buzón: cuatro semanas entrenando.
+const fuerza = [24, 21, 17, 14, 10, 7, 3, 0].map((n, i) => ({ fecha: clave(dia(n)), tipo: 'fuerza', estado: 'realizada', seriesEfectivas: 16, intensidad: 'media', minutos: 60, marcas: [{ cadena: 'tiron_v', nombre: 'Tirón vertical', nivel: 3 + i * 0.08 }, { cadena: 'empuje_h', nombre: 'Empuje horizontal', nivel: 4 + i * 0.06 }] }));
+const carreras = [[27, 8, 46.2], [23, 14, 82], [20, 8, 46], [16, 14, 81.5], [13, 8, 45.4], [9, 14, 80], [6, 8, 45], [2, 14, 79.4]].map(([n, km, min]) => ({ fecha: clave(dia(n)), estado: 'realizada', tipo: km > 10 ? 'tirada_larga' : 'rodaje', intensidad: km > 10 ? 'media' : 'suave', km, min }));
+await p.evaluate((docs) => new Promise((ok, mal) => {
+  const q = indexedDB.open('suite');
+  q.onerror = () => mal(q.error);
+  q.onsuccess = () => { const t = q.result.transaction('buzon', 'readwrite'); docs.forEach((d) => t.objectStore('buzon').put(d, d.esquema)); t.oncomplete = () => { q.result.close(); ok(); }; };
+}), [['dominada', fuerza], ['zancada', carreras]].map(([origen, datos]) => ({ esquema: `${origen}.carga.v1`, origen, generado: AHORA.toISOString(), datos })));
+await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+await p.waitForTimeout(500);
+const ir = async (ruta) => { await p.evaluate((r) => { location.hash = r; }, ruta); await p.waitForTimeout(300); };
 
 const guardar = async (nombre) => {
   await p.waitForTimeout(400);
@@ -74,26 +87,21 @@ const guardar = async (nombre) => {
 const arriba = (l) => l.evaluate((e) => { const m = document.getElementById('main-scroll'); m.scrollTop += e.getBoundingClientRect().top - 14; });
 // Lo que ya se ha avisado no debe tapar nada.
 await p.addStyleTag({ content: '[data-sonner-toaster]{display:none!important}' });
-await guardar('hoy');
-await arriba(p.locator('section', { has: p.getByRole('heading', { name: 'Por qué estos números' }) }).last());
-await guardar('porque');
-await p.getByRole('link', { name: 'Pregunta a Plato' }).click();
-await p.getByLabel('Tu pregunta').fill('He cenado tres huevos, 80 g de pan y una manzana');
-await p.getByRole('button', { name: 'Preguntar', exact: true }).click();
-await arriba(p.locator('article').first());
-await guardar('frase');
-await p.evaluate(() => document.getElementById('main-scroll').scrollTo(0, 0));
-await p.getByLabel('Tu pregunta').fill('¿Qué ceno?');
-await p.getByRole('button', { name: 'Preguntar', exact: true }).click();
-await p.getByLabel('Tu pregunta').blur();
-await guardar('preguntar');
-await p.getByRole('link', { name: 'Progreso' }).click();
-await p.getByText('Gasto medio real').waitFor();
-await guardar('progreso');
+await guardar('consulta');
+await arriba(p.getByTestId('revision'));
+await guardar('revision');
+await ir('/plan');
+await guardar('plan');
+await ir('/datos');
+await arriba(p.getByRole('heading', { name: /^Deporte/ }));
+await guardar('datos');
+await ir('/objetivo');
+await arriba(p.getByText('Tus metas, hasta 3'));
+await guardar('objetivo');
 
 // Imagen para compartir el enlace: la portada, a 1200 × 630.
 const q = await chrome.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' });
-await q.route('**/img/hoy.webp', (r) => r.fulfill({ path: `${DESTINO}/hoy.webp` }));
+await q.route('**/img/consulta.webp', (r) => r.fulfill({ path: `${DESTINO}/consulta.webp` }));
 await q.goto(`${BASE}landing/`);
 await q.addStyleTag({ content: '.top,.ejem,.ctas{display:none!important}.hero{padding-top:70px!important;align-items:start!important}.hero>div:first-child{padding-top:70px}.chips{margin-top:28px}' });
 await q.waitForTimeout(500);

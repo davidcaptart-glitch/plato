@@ -60,5 +60,5 @@ export function useTaper() {
       cumple: orden && responde ? cumplimiento(orden, responde) : null,
     };
   }, [data, nueva, hoy]);
-  return { hoy, estado, nueva, error };
+  return { hoy, estado, nueva, error, recibido: data?.menu ?? null };
 }

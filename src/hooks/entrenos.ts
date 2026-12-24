@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { peekLive, setLive, useLive } from '@/lib/liveStore';
 import type { Carga, Plan } from '@/plan/tipos';
 import { dejarEnBuzon, leerBuzon, vaciarBuzon, type Sobre } from '@/suite/buzon';
-import { choques, crearSemana, DE_DOMINADA, DE_ZANCADA, ENERGIA, fijarDia, leerEntrenos, proponer, responder, SEMANA, type Choque, type Entreno, type Origen, type Propuesta } from '@/suite/entrenos';
+import { avance, choques, crearSemana, DE_DOMINADA, DE_ZANCADA, ENERGIA, fijarDia, leerEntrenos, proponer, responder, SEMANA, type Choque, type Entreno, type Origen, type Propuesta } from '@/suite/entrenos';
 import { useWeights } from './data';
 import { cambiarPlan, useHoy, usePlan } from './plan';
 
@@ -26,6 +26,12 @@ export const cambiarDia = (fecha: string, carga: Carga | null) =>
 function useBuzon(): Entreno[] | undefined {
   const { data, error } = useLive(CLAVE, leer);
   return data ?? (error ? NADA : undefined);
+}
+
+/** Marcas y ritmos que llegan de Dominada y Zancada, y los entrenos hechos. */
+export function useAvance() {
+  const buzon = useBuzon();
+  return useMemo(() => buzon && { ...avance(buzon), hechos: buzon.filter((e) => e.hecho) }, [buzon]);
 }
 
 export interface Coordinacion {

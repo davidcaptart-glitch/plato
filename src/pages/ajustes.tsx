@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
-import { Download, Upload } from 'lucide-react';
+import { ArrowLeft, Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { aNumero, aTexto, Campo, Tarjeta } from '@/components/plan/campos';
-import { borradorDe, CamposCocina, CamposCuerpo, CamposObjetivo, perfilDe, type Borrador, type Errores } from '@/components/plan/perfil';
+import { borradorDe, CamposCocina, CamposCuerpo, perfilDe, type Borrador, type Errores } from '@/components/plan/perfil';
 import { SemanaEditor } from '@/components/plan/SemanaEditor';
 import { guardarPlan, usePlan } from '@/hooks/plan';
 import { get } from '@/lib/api';
@@ -15,6 +15,7 @@ import { invalidate, resetLive } from '@/lib/liveStore';
 import { borrarTodo } from '@/lib/localApi';
 import { background, reportError } from '@/lib/notify';
 import { erroresPerfil, LIMITES, REGULACION } from '@/plan/calculo';
+import { metasDe, tituloMetas } from '@/plan/metas';
 import type { Perfil, Plan, Regulacion } from '@/plan/tipos';
 
 const REGULABLES: Array<[keyof Regulacion, string, string]> = [
@@ -51,19 +52,22 @@ function Ajustes({ plan, perfil }: { plan: Plan; perfil: Perfil }) {
     const e = erroresPerfil(nuevo, todayKey());
     setErrores(e);
     if (Object.keys(e).length) return toast.error('Revisa los campos marcados');
-    // Con otro objetivo, el ritmo de peso que se busca es otro: la revisión empieza de cero.
-    background(guardarPlan({ ...plan, perfil: nuevo as Perfil, ...(nuevo.objetivo !== perfil.objetivo ? { desde: todayKey() } : {}) }));
+    background(guardarPlan({ ...plan, perfil: nuevo as Perfil }));
     setSucio(false);
     toast.success('Guardado');
   };
 
   return (
     <div className="space-y-4">
+      <Link href="/" className="-ml-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Consulta</Link>
       <h1 className="text-2xl font-bold tracking-tight">Ajustes</h1>
-      <Tarjeta titulo="Objetivo"><CamposObjetivo b={b} set={set} e={errores} /></Tarjeta>
+      <Tarjeta titulo="Objetivo">
+        <p>{tituloMetas(metasDe(perfil))}</p>
+        <Button variant="outline" asChild className="mt-3 h-11 w-full"><Link href="/objetivo">Ver o cambiar mi objetivo</Link></Button>
+      </Tarjeta>
       <Tarjeta titulo="Sobre ti">
         <CamposCuerpo b={b} set={set} e={errores} sinPeso />
-        <p className="mt-3 text-sm text-muted-foreground">El peso se anota en <Link href="/stats" className="font-medium text-primary underline underline-offset-4">Progreso</Link>.</p>
+        <p className="mt-3 text-sm text-muted-foreground">El peso se anota en <Link href="/datos" className="font-medium text-primary underline underline-offset-4">Mis datos</Link>.</p>
       </Tarjeta>
       <Tarjeta titulo="Dinero y cocina"><CamposCocina b={b} set={set} e={errores} /></Tarjeta>
       {sucio && (

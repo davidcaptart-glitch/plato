@@ -11,6 +11,7 @@
  * Y Plato solo propone: compara con el ritmo que buscas, explica y espera tu sí.
  */
 import { ajusteEn, imcBajo, limitarAjuste, objetivoDe, SIN_AJUSTE_BAJA } from './calculo';
+import { extraDe, type Extra } from './metas';
 import type { Objetivo, Plan } from './tipos';
 
 export interface Pesaje { weight: number; date: number }
@@ -79,8 +80,8 @@ export function ritmoPeso(puntos: ReadonlyArray<{ dia: string; peso: number }>):
 }
 
 /** Ritmo que se busca, en kg/semana: [mínimo, máximo]. */
-export function ritmoBuscado(objetivo: Objetivo, pesoKg: number): [number, number] {
-  if (objetivo === 'musculo') return [0.1, 0.25];
+export function ritmoBuscado(objetivo: Objetivo, pesoKg: number, extra: Extra = 'normal'): [number, number] {
+  if (objetivo === 'musculo') return { suave: [0, 0.15], normal: [0.1, 0.25], volumen: [0.2, 0.4] }[extra] as [number, number];
   if (objetivo === 'grasa') return [-0.0075 * pesoKg, -0.0025 * pesoKg];
   return [-0.15, 0.15];
 }
@@ -141,7 +142,7 @@ export function evaluar(plan: Plan, pesajes: readonly Pesaje[], kcalPorDia: Read
 
   const { ritmo, error } = calculo;
   const peso = serie.at(-1)!.tendencia;
-  const buscado = ritmoBuscado(perfil.objetivo, peso);
+  const buscado = ritmoBuscado(perfil.objetivo, peso, extraDe(perfil));
   const comido = media(completos.map((d) => kcalPorDia.get(d)!));
   const pedido = media(completos.map(objetivo));
   const gasto = Math.round(comido - (ritmo / 7) * KCAL_KG);
@@ -153,7 +154,7 @@ export function evaluar(plan: Plan, pesajes: readonly Pesaje[], kcalPorDia: Read
   }
   const meta = perfil.pesoObjetivoKg;
   if (meta && ((perfil.objetivo === 'grasa' && peso <= meta) || (perfil.objetivo === 'musculo' && peso >= meta))) {
-    return r('meta', 'Has llegado a tu peso meta', `Tu tendencia está en ${es(peso, 1)} kg. En Ajustes puedes pasar a «Mantener y rendir» o poner otra meta.`, extra);
+    return r('meta', 'Has llegado a tu peso meta', `Tu tendencia está en ${es(peso, 1)} kg. Toca hablar del siguiente objetivo: ábrelo en Consulta.`, extra);
   }
   if (ritmo >= buscado[0] && ritmo <= buscado[1]) return r('bien', 'Vas bien', `${frase} No hace falta cambiar nada.`, extra);
 

@@ -8,10 +8,9 @@ export const getLang = (): Lang => 'es';
 export const dateLocale = (_lang: Lang = 'es') => 'es-ES';
 
 const ES = {
-  'nav.today': 'Hoy',
-  'nav.log': 'Registrar',
-  'nav.progress': 'Progreso',
-  'nav.settings': 'Ajustes',
+  'nav.consulta': 'Consulta',
+  'nav.datos': 'Mis datos',
+  'nav.plan': 'Mi plan',
   'install.title': 'Instala Plato en tu móvil',
   'install.body': 'Se abre como una app y funciona sin conexión.',
   'install.iosBefore': 'Toca Compartir',
@@ -108,7 +107,7 @@ const ES = {
   'meals.itemPlural': 'alimentos',
   'meals.addToDiary': 'Añadir al diario',
   'meals.addDialogTitle': 'Añadir «{name}»',
-  'meals.addDialogDesc': 'A tu diario de {day}. Puedes cambiar el día en Registrar.',
+  'meals.addDialogDesc': 'A tu diario de {day}. Puedes cambiar el día en el diario.',
   'meals.addToMealBtn': 'Añadir a {meal}',
   'mealEditor.editTitle': 'Editar plato',
   'mealEditor.newTitle': 'Nuevo plato',
@@ -200,7 +199,6 @@ const ES = {
   'scanner.takePhoto': 'Hacer foto',
   'scanner.typePlaceholder': 'O escribe el código',
 
-  'progress.title': 'Progreso',
   'progress.rangeAria': 'Periodo',
   'progress.days': '{n} días',
   'progress.avgCalories': 'Media de calorías',

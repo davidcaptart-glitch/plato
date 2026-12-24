@@ -11,6 +11,7 @@
 import { AGUA_MAX, LIMITES_META } from './agua';
 import { CONTORNOS, type Contornos } from './contornos';
 import { leerAlergenos } from '@/data/alergenos';
+import { extraDe, FACTOR_EXTRA, objetivoDeMetas, validarMetas } from './metas';
 import type { Ajuste, Carga, Perfil, Plan, Regulacion, Sensacion } from './tipos';
 
 export const REGULACION: Regulacion = {
@@ -150,7 +151,10 @@ export function objetivoDelDia(perfil: Perfil, carga: Carga, pesoKg: number, dia
   const gasto = pasos.reduce((s, p) => s + p.kcal, 0);
   const flaco = imcBajo(pesoKg, perfil.alturaCm);
   if (perfil.objetivo === 'musculo' && g.superavit > 0) {
-    pasos.push({ clave: 'objetivo', kcal: r10(gasto * g.superavit / 100), texto: `Un ${es(g.superavit)} % más para ganar músculo sin acumular mucha grasa` });
+    // Con obesidad, una etapa de volumen no tiene sentido: se queda en el extra normal.
+    const clase = extraDe(perfil) === 'volumen' && imc(pesoKg, perfil.alturaCm) >= 30 ? 'normal' : extraDe(perfil);
+    const extra = Math.min(LIMITES.superavit[1], g.superavit * FACTOR_EXTRA[clase]);
+    pasos.push({ clave: 'objetivo', kcal: r10(gasto * extra / 100), texto: `Un ${es(extra)} % más para ganar ${{ suave: 'algo de músculo y seguir ligero', normal: 'músculo sin acumular mucha grasa', volumen: 'volumen' }[clase]}` });
   } else if (perfil.objetivo === 'grasa') {
     if (perfil.avisoSalud) notas.push('No aplico déficit porque marcaste una condición de salud: eso debe decidirlo un profesional sanitario.');
     else if (flaco) notas.push('No aplico déficit porque tu peso ya está por debajo de lo recomendable para tu altura.');
@@ -271,8 +275,14 @@ export function normalizarRegulacion(v: unknown): Regulacion {
 export function normalizarPlan(v: unknown, hoy: string): Plan {
   const o = objeto(v);
   const p = objeto(o.perfil);
+  const metas = validarMetas(p.metas);
+  const metaTexto = typeof p.metaTexto === 'string' ? p.metaTexto.trim().slice(0, 300) : '';
   const perfil: Perfil = {
-    objetivo: ['musculo', 'mantener', 'grasa'].includes(p.objetivo) ? p.objetivo : 'mantener',
+    // Con metas, la energía sale siempre de ellas: una copia no puede traer las dos cosas en desacuerdo.
+    objetivo: metas.length ? objetivoDeMetas(metas) : ['musculo', 'mantener', 'grasa'].includes(p.objetivo) ? p.objetivo : 'mantener',
+    ...(metas.length ? { metas } : {}),
+    ...(metaTexto ? { metaTexto } : {}),
+    ...(esFecha(p.metaDesde) ? { metaDesde: p.metaDesde } : {}),
     sexo: p.sexo,
     nacimiento: p.nacimiento,
     alturaCm: p.alturaCm,
@@ -297,7 +307,9 @@ export function normalizarPlan(v: unknown, hoy: string): Plan {
   for (const [dia, s] of Object.entries(objeto(o.sensaciones))) {
     const hambre = nota(objeto(s).hambre);
     const energia = nota(objeto(s).energia);
-    if (esFecha(dia) && (hambre || energia)) sensaciones[dia] = { ...(hambre ? { hambre } : {}), ...(energia ? { energia } : {}) };
+    const agilidad = nota(objeto(s).agilidad);
+    const elasticidad = nota(objeto(s).elasticidad);
+    if (esFecha(dia) && (hambre || energia || agilidad || elasticidad)) sensaciones[dia] = { ...(hambre ? { hambre } : {}), ...(energia ? { energia } : {}), ...(agilidad ? { agilidad } : {}), ...(elasticidad ? { elasticidad } : {}) };
   }
   const cintura: Record<string, number> = {};
   for (const [dia, cm] of Object.entries(objeto(o.cintura))) {
@@ -321,6 +333,10 @@ export function normalizarPlan(v: unknown, hoy: string): Plan {
     .filter((a) => esFecha(a.fecha) && Number.isFinite(a.kcal))
     .map((a): Ajuste => ({ fecha: a.fecha, kcal: Math.round(entre(a.kcal, [-900, 900], 0)), aceptado: a.aceptado === true, motivo: typeof a.motivo === 'string' ? a.motivo.slice(0, 500) : '' }))
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  // Claves que empiezan por su fecha.
+  const recientes = (l: unknown) => (Array.isArray(l)
+    ? [...new Set(l.filter((x: unknown): x is string => typeof x === 'string' && x.length < 200 && esFecha(x.slice(0, 10)) && Date.parse(x.slice(0, 10)) > Date.parse(hoy) - 60 * 86_400_000))]
+    : []);
   return {
     perfil: valido ? perfil : null,
     semana: Array.from({ length: 7 }, (_, i) => normalizarCarga(semana[i])),
@@ -333,10 +349,10 @@ export function normalizarPlan(v: unknown, hoy: string): Plan {
     ajustes,
     favoritos: Array.isArray(o.favoritos) ? [...new Set(o.favoritos.filter((x: unknown): x is string => typeof x === 'string' && !!x))] : [],
     // Solo hacen falta mientras el entreno se puede proponer; así la lista no crece.
-    entrenosVistos: Array.isArray(o.entrenosVistos)
-      ? [...new Set(o.entrenosVistos.filter((x: unknown): x is string => typeof x === 'string' && x.length < 200 && esFecha(x.slice(0, 10)) && Date.parse(x.slice(0, 10)) > Date.parse(hoy) - 60 * 86_400_000))]
-      : [],
+    entrenosVistos: recientes(o.entrenosVistos),
     entrenosSolos: o.entrenosSolos === true,
+    comidosVistos: recientes(o.comidosVistos),
+    cerrados: recientes(o.cerrados),
     desde: esFecha(o.desde) ? o.desde : '',
   };
 }

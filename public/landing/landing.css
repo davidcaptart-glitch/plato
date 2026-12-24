@@ -81,6 +81,10 @@ em.s{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-
 .ejem{margin:18px auto 0;max-width:34em;text-align:center;font-size:.86rem;line-height:1.45;color:var(--muted)}
 
 /* Pantallas reales */
+.metas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.metas li{background:var(--surface);border-radius:18px;padding:18px 16px;box-shadow:var(--sh-2);font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.metas span{display:block;font-size:1.6rem;margin-bottom:8px}
+@media (max-width:900px){.metas{grid-template-columns:repeat(2,1fr)}}
 .pantallas{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 .pantallas figure{margin:0;min-width:0}
 .pantallas .marco{border-radius:28px;padding:7px;background:var(--phone);box-shadow:var(--sh-2)}
@@ -168,3 +172,30 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-
 .card a,.pane a,.faq a,footer a{color:var(--accent);text-underline-offset:3px}
 .band-ico{width:200px;border-radius:46px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
 @media (max-width:760px){.band-ico{display:none}}
+
+/* Plato en el centro: lo que recibe, lo que decide y lo que ordena */
+.mapa{display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr;align-items:center;gap:10px}
+.mapa ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.mapa .col h3{font-size:.95rem;font-weight:600;color:var(--muted);margin:0 0 12px}
+.mapa .col li{display:flex;gap:12px;align-items:center;background:var(--surface);border-radius:18px;padding:13px 15px;box-shadow:var(--sh-1);font-size:.92rem;line-height:1.4;color:var(--muted)}
+.mapa .col b{display:block;color:var(--ink);font-size:1rem}
+.mapa .col b a{color:var(--accent);text-underline-offset:3px}
+.mapa .ico{font-size:1.35rem;flex:none}
+.cerebro{background:var(--accent);color:#fff;border-radius:28px;padding:30px 26px;box-shadow:var(--sh-3)}
+.cerebro img{display:block;border-radius:22px;box-shadow:0 14px 30px -10px rgba(0,0,0,.5)}
+.cerebro h3{font-size:1.6rem;letter-spacing:-.03em;margin:18px 0 12px}
+.cerebro li{padding-top:10px;border-top:1px solid rgba(255,255,255,.22);line-height:1.4}
+.flecha{height:2px;background:var(--accent);position:relative}
+.flecha::after{content:"";position:absolute;right:1px;top:-4px;width:8px;height:8px;border:solid var(--accent);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.vuelta{margin:26px auto 0;max-width:44em;text-align:center;color:var(--muted);font-size:1.05rem;line-height:1.55}
+.vuelta b{color:var(--ink)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.duo article{background:var(--surface);border-radius:28px;padding:30px;box-shadow:var(--sh-1)}
+.duo .yo{background:var(--accent-soft)}
+.duo .rol{font-weight:600;color:var(--accent)}
+.duo h3{font-size:2rem;letter-spacing:-.035em;margin:4px 0 18px}
+.duo dl{margin:0}
+.duo dt{font-size:.88rem;color:var(--muted);padding-top:12px;border-top:1px solid rgba(20,23,28,.1)}
+.duo dd{margin:2px 0 12px;line-height:1.45;font-weight:500}
+@media (max-width:900px){.mapa{grid-template-columns:1fr;gap:16px}.flecha{width:2px;height:30px;margin:0 auto}.flecha::after{right:-4px;top:auto;bottom:1px;transform:rotate(135deg)}}
+@media (max-width:760px){.duo{grid-template-columns:1fr}.duo article{padding:24px}}

@@ -20,8 +20,21 @@ Forma parte de una futura suite (Objetivo, Zancada, Dominada, Plato, Táper), pe
 - **Seguimiento ampliado (0.8, hecha):** tercera fase. Agua, más medidas, pesajes desde un archivo y vitaminas y minerales.
 - **Leer etiquetas (0.9, hecha):** cuarta fase. Una foto de la tabla nutricional rellena los valores, sin conexión y sin IA.
 - **Asistente (1.0, hecha):** quinta fase. Preguntas con tus datos y cambios con tu permiso, sin conexión y sin IA.
+- **Consulta (2.0, hecha):** Plato pasa a ser solo el nutricionista, con tres pantallas. Los platos y la compra se ven en Táper.
 
 El plan completo está en [docs/propuesta.md](docs/propuesta.md).
+
+## Tres pantallas
+
+- **Consulta:** tu objetivo, cómo vas y qué falta para la próxima revisión.
+- **Mis datos:** cuerpo, deporte, comida y compra. Lo que comes del menú llega solo de Táper; aquí solo añades lo de fuera.
+- **Mi plan:** lo que necesitas hoy, de dónde sale cada número y la orden que recibe Táper.
+
+### Objetivo
+
+Hay diez metas: ágil, elasticidad, adelgazar, fibrado, músculo, volumen, fuerza, correr, energía y mantenerse. Se juntan hasta tres, eligiéndolas o contándolo con una frase, y Plato avisa si dos piden comer lo contrario. De la mezcla sale la estrategia de energía, lo que debería pasar y en qué se fija. Sin fecha, dura doce semanas. Está en [src/plan/metas.ts](src/plan/metas.ts).
+
+La revisión junta las señales de ese objetivo: peso, cintura, fuerza (Dominada), ritmo (Zancada) y una pregunta semanal para la agilidad o la elasticidad, que nada mide. Si faltan datos, lo dice. Está en [src/plan/senales.ts](src/plan/senales.ts).
 
 ## Cómo calcula
 
@@ -29,11 +42,11 @@ Calorías = gasto en reposo (Mifflin-St Jeor) × vida diaria + running + fuerza 
 
 ### Ajuste de calorías
 
-Con al menos dos semanas de datos, Plato compara el ritmo de tu peso con el que buscas (por ejemplo, +0,1 a +0,25 kg por semana al ganar músculo). Si no encaja, propone entre 100 y 150 kcal más o menos al día, todo en hidratos. Espera otras dos semanas antes de proponer otro cambio. No propone nada si faltan registros, si no estás comiendo lo que pide el objetivo o si marcaste una condición de salud. Tampoco recorta con poca energía o mucha hambre. Está en [src/plan/ajuste.ts](src/plan/ajuste.ts).
+Con al menos dos semanas de datos, Plato compara el ritmo de tu peso con el que buscas (por ejemplo, +0,1 a +0,25 kg por semana al ganar músculo, o hasta +0,15 si también buscas estar ágil). Si no encaja, propone entre 100 y 150 kcal más o menos al día, todo en hidratos. Espera otras dos semanas antes de proponer otro cambio. No propone nada si faltan registros, si no estás comiendo lo que pide el objetivo o si marcaste una condición de salud. Tampoco recorta con poca energía o mucha hambre. Está en [src/plan/ajuste.ts](src/plan/ajuste.ts).
 
 ### Cintura
 
-En **Progreso** puedes apuntar la cintura, si quieres. Plato la compara con la de hace unas cuatro semanas y con tu peso, para ver si lo que cambia parece grasa. A las dos semanas de la última medida, te lo recuerda en Hoy. Solo informa: no cambia las calorías ni se envía a otras apps. Está en [src/plan/cintura.ts](src/plan/cintura.ts).
+En **Mis datos** puedes apuntar la cintura, si quieres. Plato la compara con la de hace unas cuatro semanas y con tu peso, para ver si lo que cambia parece grasa. A las dos semanas de la última medida, te lo recuerda en Consulta. Solo informa: no cambia las calorías ni se envía a otras apps. Está en [src/plan/cintura.ts](src/plan/cintura.ts).
 
 ### Datos fiables
 
@@ -43,10 +56,10 @@ En **Progreso** puedes apuntar la cintura, si quieres. Plato la compara con la d
 
 ### Agua, medidas, pesajes y vitaminas
 
-- **Agua:** se apunta en Hoy con un toque. La meta de partida es orientativa y se puede cambiar. Con una condición de salud marcada, Plato no propone ninguna ([src/plan/agua.ts](src/plan/agua.ts)).
-- **Otras medidas:** pecho, brazo, cadera y muslo, en Progreso ([src/plan/contornos.ts](src/plan/contornos.ts)).
-- **Pesajes desde un archivo:** en Progreso, «Importar de la báscula» lee un CSV con una columna de fecha y otra de peso. Si no está claro si son kilos o libras, o cuál es el día y cuál el mes, lo pregunta. No toca los días que ya tienen pesaje ([src/data/pesosCsv.ts](src/data/pesosCsv.ts)).
-- **Vitaminas y minerales:** media de nueve, en Progreso. Solo cuentan los alimentos genéricos, y por debajo del 60 % de las calorías cubiertas no se da cifra ([src/plan/micros.ts](src/plan/micros.ts)).
+- **Agua:** se apunta en Mi plan con un toque. La meta de partida es orientativa y se puede cambiar. Con una condición de salud marcada, Plato no propone ninguna ([src/plan/agua.ts](src/plan/agua.ts)).
+- **Otras medidas:** pecho, brazo, cadera y muslo, en Mis datos ([src/plan/contornos.ts](src/plan/contornos.ts)).
+- **Pesajes desde un archivo:** en Mis datos, «Importar de la báscula» lee un CSV con una columna de fecha y otra de peso. Si no está claro si son kilos o libras, o cuál es el día y cuál el mes, lo pregunta. No toca los días que ya tienen pesaje ([src/data/pesosCsv.ts](src/data/pesosCsv.ts)).
+- **Vitaminas y minerales:** media de nueve, en Mis datos › Ver mi comida al detalle. Solo cuentan los alimentos genéricos, y por debajo del 60 % de las calorías cubiertas no se da cifra ([src/plan/micros.ts](src/plan/micros.ts)).
 
 ### Registro rápido
 
@@ -66,7 +79,7 @@ El lector está en [src/reconocer/ocr.ts](src/reconocer/ocr.ts) y la interpretac
 
 ### Pregunta a Plato
 
-En Hoy, **Pregunta a Plato** responde a frases como «¿cuánta proteína me falta?», «¿por qué hoy como más?» o «¿qué ceno?». No es una IA: son reglas fijas que entienden un conjunto de preguntas y usan los mismos cálculos que el resto de la app. No usa la red ni guarda la conversación.
+En Consulta, **Pregunta a Plato** responde a frases como «¿cuánta proteína me falta?», «¿por qué hoy como más?» o «¿qué ceno?». No es una IA: son reglas fijas que entienden un conjunto de preguntas y usan los mismos cálculos que el resto de la app. No usa la red ni guarda la conversación.
 
 - **Cambios:** puede apuntar agua, peso y comida, copiar otra comida o cambiar un entreno. Enseña cómo quedaría y solo lo aplica si lo aceptas. Después se puede deshacer.
 - **Ideas para comer:** usa tus platos y una lista corta de alimentos genéricos, con los gramos ajustados a lo que te queda. Descarta lo que excluyes y, si marcaste alergias, también lo que las contiene o no se sabe. Si hay menú de Táper para esa comida, lo dice primero.
@@ -75,13 +88,13 @@ En Hoy, **Pregunta a Plato** responde a frases como «¿cuánta proteína me fal
 
 Lo que entiende está en [src/asistente/entender.ts](src/asistente/entender.ts) y lo que responde, en [src/asistente/responder.ts](src/asistente/responder.ts).
 
-### Menú con Táper
+### Orden a Táper
 
-Plato manda qué necesitas y [Táper](https://davidcaptart-glitch.github.io/taper/) propone los platos cuando lo aceptas allí. Se hablan dentro del móvil, sin servidor, o con un archivo si no comparten datos (otro móvil, o iPhone con las apps instaladas). El formato está en [docs/contrato-suite.md](docs/contrato-suite.md) y la lógica, en [src/suite/taper.ts](src/suite/taper.ts).
+Plato manda qué necesitas y [Táper](https://davidcaptart-glitch.github.io/taper/) propone los platos cuando lo aceptas allí. Se hablan dentro del móvil, sin servidor, o con un archivo si no comparten datos (otro móvil, o iPhone con las apps instaladas). El formato está en [docs/contrato-suite.md](docs/contrato-suite.md) y la lógica, en [src/suite/taper.ts](src/suite/taper.ts). Táper cuenta también lo que has comido y comprado ([src/suite/comido.ts](src/suite/comido.ts)).
 
 ### Entrenos de otras apps
 
-En **Hoy › Tu semana de entrenos**, o en **Ajustes › Traer entrenos de Garmin y otras apps**. La lógica está en [src/suite/entrenos.ts](src/suite/entrenos.ts) y el formato, en [docs/contrato-suite.md](docs/contrato-suite.md).
+En **Consulta › Tu semana de entrenos**, o en **Ajustes › Traer entrenos de Garmin y otras apps**. Dominada y Zancada mandan también tus marcas y tiempos, para la revisión. La lógica está en [src/suite/entrenos.ts](src/suite/entrenos.ts) y el formato, en [docs/contrato-suite.md](docs/contrato-suite.md).
 
 ## Web de presentación
 

@@ -1,13 +1,12 @@
 import { Link, useLocation } from 'wouter';
-import { BarChart2, NotebookPen, Salad, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { Activity, ClipboardList, Stethoscope, type LucideIcon } from 'lucide-react';
 import { useI18n, type TranslationKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const items: Array<{ key: TranslationKey; href: string; icon: LucideIcon; incluye?: string[] }> = [
-  { key: 'nav.today', href: '/', icon: Salad, incluye: ['/taper', '/entrenos', '/preguntar'] },
-  { key: 'nav.log', href: '/diary', icon: NotebookPen, incluye: ['/meals', '/food'] },
-  { key: 'nav.progress', href: '/stats', icon: BarChart2 },
-  { key: 'nav.settings', href: '/ajustes', icon: SlidersHorizontal, incluye: ['/import'] },
+  { key: 'nav.consulta', href: '/', icon: Stethoscope, incluye: ['/objetivo', '/preguntar', '/ajustes', '/import'] },
+  { key: 'nav.datos', href: '/datos', icon: Activity, incluye: ['/stats', '/entrenos', '/diary', '/meals', '/food'] },
+  { key: 'nav.plan', href: '/plan', icon: ClipboardList, incluye: ['/taper'] },
 ];
 
 export function BottomNavigation() {
@@ -15,7 +14,7 @@ export function BottomNavigation() {
   const { t } = useI18n();
   return (
     <nav className="z-40 flex-none border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto grid h-16 max-w-3xl grid-cols-4">
+      <div className="mx-auto grid h-16 max-w-3xl grid-cols-3">
         {items.map(({ key, href, icon: Icon, incluye }) => {
           const active = location === href || Boolean(incluye?.includes(location));
           return (

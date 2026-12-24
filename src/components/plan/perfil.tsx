@@ -2,12 +2,14 @@ import { todayKey } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { REGULACION } from '@/plan/calculo';
 import { ALERGENOS, LISTA_ALERGENOS, type Alergeno } from '@/data/alergenos';
-import type { Objetivo, Perfil } from '@/plan/tipos';
+import { objetivoDeMetas } from '@/plan/metas';
+import type { Meta, Perfil } from '@/plan/tipos';
 import { aNumero, aTexto, Campo, Opciones } from './campos';
 
 /** El perfil mientras se escribe: los números son texto hasta que se guarda. */
 export interface Borrador {
-  objetivo?: Objetivo;
+  metas: Meta[];
+  metaTexto: string;
   sexo?: Perfil['sexo'];
   nacimiento: string;
   alturaCm: string;
@@ -23,7 +25,8 @@ export interface Borrador {
 }
 
 export const borradorDe = (p?: Perfil | null): Borrador => ({
-  objetivo: p?.objetivo,
+  metas: p?.metas ?? [],
+  metaTexto: p?.metaTexto ?? '',
   sexo: p?.sexo,
   nacimiento: p?.nacimiento ?? '',
   alturaCm: aTexto(p?.alturaCm),
@@ -43,7 +46,10 @@ const opcional = (t: string) => (t.trim() ? aNumero(t) ?? NaN : undefined);
 
 export function perfilDe(b: Borrador, previo?: Perfil | null): Partial<Perfil> {
   return {
-    objetivo: b.objetivo,
+    objetivo: b.metas.length ? objetivoDeMetas(b.metas) : previo?.objetivo,
+    ...(b.metas.length ? { metas: b.metas } : {}),
+    ...(b.metaTexto.trim() ? { metaTexto: b.metaTexto.trim() } : {}),
+    ...(previo?.metaDesde ? { metaDesde: previo.metaDesde } : {}),
     sexo: b.sexo,
     nacimiento: b.nacimiento,
     alturaCm: aNumero(b.alturaCm),
@@ -76,30 +82,6 @@ export function CamposCuerpo({ b, set, e, sinPeso }: Props & { sinPeso?: boolean
         <input type="checkbox" checked={b.avisoSalud} onChange={(x) => set({ avisoSalud: x.target.checked })} className="mt-0.5 h-5 w-5 flex-none accent-primary" />
         <span>Tengo una patología, estoy en embarazo o lactancia, tengo o he tenido un trastorno de la conducta alimentaria, o tomo medicación relevante.</span>
       </label>
-    </div>
-  );
-}
-
-export function CamposObjetivo({ b, set, e }: Props) {
-  return (
-    <div className="space-y-4">
-      <Opciones
-        columnas
-        etiqueta="¿Qué buscas ahora?"
-        valor={b.objetivo}
-        onCambio={(objetivo) => set({ objetivo })}
-        error={e.objetivo}
-        opciones={[
-          ['musculo', 'Ganar músculo', 'Un poco más de energía de la que gastas'],
-          ['mantener', 'Mantener y rendir', 'Comes lo que gastas'],
-          ['grasa', 'Perder grasa', 'Un poco menos, sin tocar la proteína'],
-        ]}
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <Campo etiqueta="Peso meta (opcional)" unidad="kg" valor={b.pesoObjetivoKg} onCambio={(pesoObjetivoKg) => set({ pesoObjetivoKg })} error={e.pesoObjetivoKg} />
-        <Campo etiqueta="Fecha meta (opcional)" tipo="date" valor={b.fechaMeta} onCambio={(fechaMeta) => set({ fechaMeta })} error={e.fechaMeta} />
-      </div>
-      <p className="text-sm text-muted-foreground">La fecha puede ser, por ejemplo, el día de tu carrera.</p>
     </div>
   );
 }

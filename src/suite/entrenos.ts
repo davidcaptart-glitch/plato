@@ -6,6 +6,7 @@
  */
 import { sumarDias } from '@/plan/ajuste';
 import { cargaDe, esFecha, normalizarCarga, objetivoDe, RANGOS, tipoDia } from '@/plan/calculo';
+import type { Carrera as Tramo, Marca } from '@/plan/senales';
 import type { Carga, Intensidad, Plan, TipoRunning } from '@/plan/tipos';
 import type { Sobre } from './buzon';
 
@@ -24,11 +25,13 @@ export interface Entreno {
   origen: Origen;
   hecho: boolean;
   /** `null` = ese día no se corre. Sin el campo = no dice nada del running. */
-  running?: { tipo?: TipoRunning; km: number; kcalReloj?: number } | null;
+  running?: { tipo?: TipoRunning; km: number; kcalReloj?: number; /** Tiempo medido, para el ritmo. */ minutos?: number } | null;
   /** `null` = ese día no hay fuerza. */
   fuerza?: { minutos: number; estimado?: boolean; intensidad?: Intensidad } | null;
   /** La sesión de fuerza trabaja las piernas. */
   pierna?: 'si' | 'dura';
+  /** Hasta dónde llegó cada ejercicio de fuerza. */
+  marcas?: Array<Omit<Marca, 'fecha'>>;
 }
 
 export interface Propuesta {
@@ -67,7 +70,7 @@ export function leerEntrenos(v: unknown): Entreno[] | null {
         minutos: minutos || (series ? minutosDeSeries(series) : 45),
         ...(minutos ? {} : { estimado: true }),
         ...(['suave', 'media', 'dura'].includes(d.intensidad) ? { intensidad: d.intensidad as Intensidad } : {}),
-      }, ...(d.piernaDura === true ? { pierna: 'dura' as const } : Array.isArray(d.grupos) && d.grupos.includes('pierna') ? { pierna: 'si' as const } : {}) });
+      }, ...(d.piernaDura === true ? { pierna: 'dura' as const } : Array.isArray(d.grupos) && d.grupos.includes('pierna') ? { pierna: 'si' as const } : {}), ...(base.hecho ? marcasDe(d.marcas) : {}) });
     } else if (d.tipo === 'descanso') {
       out.push({ ...base, origen: 'zancada', running: null });
     } else if (['rodaje', 'series', 'tirada_larga', 'competicion'].includes(d.tipo)) {
@@ -76,10 +79,27 @@ export function leerEntrenos(v: unknown): Entreno[] | null {
         tipo: d.tipo === 'tirada_larga' ? 'larga' : d.tipo !== 'rodaje' || d.intensidad === 'dura' ? 'duro' : 'suave',
         km: uno(positivo(d.km, RANGOS.km[1])),
         ...(kcal ? { kcalReloj: kcal } : {}),
+        ...(base.hecho && positivo(d.min, 1440) ? { minutos: positivo(d.min, 1440) } : {}),
       } });
     }
   }
   return out;
+}
+
+function marcasDe(v: unknown): Pick<Entreno, 'marcas'> {
+  const marcas = (Array.isArray(v) ? v.slice(0, 30).map(objeto) : []).flatMap((m) =>
+    typeof m.cadena === 'string' && typeof m.nombre === 'string' && m.nombre.trim() && typeof m.nivel === 'number' && m.nivel >= 0 && m.nivel <= 100
+      ? [{ cadena: m.cadena.slice(0, 40), nombre: m.nombre.trim().slice(0, 60), nivel: m.nivel }] : []);
+  return marcas.length ? { marcas } : {};
+}
+
+/** Lo que sirve para ver el avance: marcas de fuerza y carreras con su tiempo. */
+export function avance(entrenos: readonly Entreno[]): { marcas: Marca[]; carreras: Tramo[] } {
+  const hechos = entrenos.filter((e) => e.hecho);
+  return {
+    marcas: hechos.flatMap((e) => (e.marcas ?? []).map((m) => ({ ...m, fecha: e.fecha }))),
+    carreras: hechos.flatMap((e) => (e.running?.minutos && e.running.km > 0 ? [{ fecha: e.fecha, km: e.running.km, minutos: e.running.minutos, suave: e.running.tipo === 'suave' }] : [])),
+  };
 }
 
 export const claveDe = (e: Entreno) =>

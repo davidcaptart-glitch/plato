@@ -40,7 +40,7 @@ export default function PreguntarPage() {
   return (
     <div className="space-y-4">
       <header>
-        <Link href="/" className="-ml-1 mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary"><ArrowLeft className="h-4 w-4" /> Hoy</Link>
+        <Link href="/" className="-ml-1 mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary"><ArrowLeft className="h-4 w-4" /> Consulta</Link>
         <h1 className="text-2xl font-bold tracking-tight">Pregunta a Plato</h1>
         <p className="text-muted-foreground">Responde con tus datos, sin conexión. No cambia nada sin que lo aceptes.</p>
       </header>

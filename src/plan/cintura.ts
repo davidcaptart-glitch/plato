@@ -3,6 +3,7 @@
  * Solo informa. No toca las calorías ni sale de Plato.
  */
 import { conSigno, diasEntre, tendenciaPeso, type Pesaje } from './ajuste';
+import { extraDe } from './metas';
 import type { Plan } from './tipos';
 
 export const LIMITES_CINTURA = [40, 200] as const;
@@ -59,6 +60,6 @@ export function leerCintura(plan: Pick<Plan, 'cintura' | 'perfil'>, pesajes: rea
         : 'Baja la cintura y tu peso se mantiene: buena señal de que pierdes grasa y conservas músculo.' };
   }
   return { ...base, texto: peso === 'sube'
-    ? `Suben la cintura y el peso (${cuanto}): parte de la subida puede ser grasa.${plan.perfil?.objetivo === 'musculo' ? ' Al ganar músculo es normal que suba un poco.' : ''}`
+    ? `Suben la cintura y el peso (${cuanto}): parte de la subida puede ser grasa.${plan.perfil?.objetivo === 'musculo' && extraDe(plan.perfil) !== 'suave' ? ' Al ganar músculo es normal que suba un poco.' : ''}`
     : 'Sube la cintura, pero no el peso. Puede ser hinchazón o la forma de medirte: repítelo en unos días.' };
 }

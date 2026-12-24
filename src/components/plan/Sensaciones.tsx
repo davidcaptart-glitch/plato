@@ -1,6 +1,7 @@
 import { cambiarPlan, usePlan } from '@/hooks/plan';
 import type { DayKey } from '@/lib/dates';
 import { cn } from '@/lib/utils';
+import { tocaPreguntar } from '@/plan/senales';
 import type { Sensacion } from '@/plan/tipos';
 import { Tarjeta } from './campos';
 
@@ -17,33 +18,47 @@ const anotar = (dia: DayKey, clave: keyof Sensacion, valor: number) =>
     return { ...p, sensaciones: { ...p.sensaciones, [dia]: nueva } };
   });
 
-export function SensacionesDia({ dia }: { dia: DayKey }) {
+function Escala({ dia, clave, nombre, titulo, min, max }: { dia: DayKey; clave: keyof Sensacion; nombre: string; titulo?: string; min: string; max: string }) {
   const { plan } = usePlan();
-  const s = plan?.sensaciones[dia];
+  const actual = plan?.sensaciones[dia]?.[clave];
   return (
-    <Tarjeta titulo="Cómo vas hoy">
-      <div className="space-y-4">
-        {ESCALAS.map(([clave, nombre, min, max]) => (
-          <div key={clave} role="group" aria-label={nombre}>
-            <p className="mb-1.5 text-sm font-medium">{nombre}</p>
-            <div className="flex gap-1.5">
-              {[1, 2, 3, 4, 5].map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={s?.[clave] === v}
-                  aria-label={`${nombre} ${v} de 5`}
-                  onClick={() => anotar(dia, clave, v)}
-                  className={cn('h-11 min-w-0 flex-1 rounded-xl border text-sm font-medium tabular-nums', s?.[clave] === v ? 'border-primary bg-primary text-primary-foreground' : 'border-gray-200 bg-white')}
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
-            <p className="mt-1 flex justify-between text-xs text-muted-foreground"><span>{min}</span><span>{max}</span></p>
-          </div>
+    <div role="group" aria-label={nombre}>
+      <p className="mb-1.5 text-sm font-medium">{titulo ?? nombre}</p>
+      <div className="flex gap-1.5">
+        {[1, 2, 3, 4, 5].map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={actual === v}
+            aria-label={`${nombre} ${v} de 5`}
+            onClick={() => anotar(dia, clave, v)}
+            className={cn('h-11 min-w-0 flex-1 rounded-xl border text-sm font-medium tabular-nums', actual === v ? 'border-primary bg-primary text-primary-foreground' : 'border-gray-200 bg-white')}
+          >
+            {v}
+          </button>
         ))}
       </div>
+      <p className="mt-1 flex justify-between text-xs text-muted-foreground"><span>{min}</span><span>{max}</span></p>
+    </div>
+  );
+}
+
+export function SensacionesDia({ dia }: { dia: DayKey }) {
+  return (
+    <Tarjeta titulo="Cómo vas hoy">
+      <div className="space-y-4">{ESCALAS.map(([clave, nombre, min, max]) => <Escala key={clave} dia={dia} clave={clave} nombre={nombre} min={min} max={max} />)}</div>
+    </Tarjeta>
+  );
+}
+
+/** Lo que no mide ningún aparato se pregunta, una vez por semana y solo si está en tu objetivo. */
+export function PreguntasSemana({ dia }: { dia: DayKey }) {
+  const { plan } = usePlan();
+  const tocan = plan ? tocaPreguntar(plan, dia) : [];
+  if (!tocan.length) return null;
+  return (
+    <Tarjeta titulo="La pregunta de la semana">
+      <div className="space-y-4">{tocan.map(([clave, , pregunta, min, max]) => <Escala key={clave} dia={dia} clave={clave} nombre={clave === 'agilidad' ? 'Agilidad' : 'Elasticidad'} titulo={pregunta} min={min} max={max} />)}</div>
     </Tarjeta>
   );
 }
@@ -55,7 +70,7 @@ export function SensacionesResumen({ dias }: { dias: DayKey[] }) {
   return (
     <Tarjeta titulo="Hambre y energía">
       {!plan || !hay ? (
-        <p className="text-sm text-muted-foreground">Anótalas en Hoy, con un toque. Sirven para no recortar calorías cuando tu cuerpo ya va justo.</p>
+        <p className="text-sm text-muted-foreground">Anótalas en Consulta, con un toque. Sirven para no recortar calorías cuando tu cuerpo ya va justo.</p>
       ) : (
         <div className="space-y-4">
           {ESCALAS.map(([clave, nombre]) => {

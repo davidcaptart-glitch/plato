@@ -64,8 +64,12 @@ Táper lo escribe al aceptar la orden y cada vez que cambia el menú, mientras l
 | `cumplimiento` | `comidas`, cuántas llegan a la `proteina` mínima y cuántos platos llevan algo de lo `excluidos` |
 | `coste_eur` | Suma de los platos |
 | `compra[]` | `producto`, `cantidad`, `unidad`, `coste_eur`: solo la parte de esa persona |
+| `comido[]` | Opcional (Táper v132). Lo de los últimos 14 días que ya ha pasado: `fecha`, `momento` y `estado`. Con `comido` lleva los mismos campos que un plato. Con `otra`, se comió algo distinto y Táper no sabe qué |
+| `compras[]` | Opcional (Táper v132). Las de cinco semanas: `fecha`, `coste_eur` de la comida (`null` sin ticket) y `productos[]` por su nombre. Son de toda la casa |
 
-Los valores son los de **su ración**. El coste es proporcional a lo que gasta, no a envases enteros. De la familia no va nada. Las comidas fuera, libres o de capricho no aparecen.
+Los valores son los de **su ración**. El coste es proporcional a lo que gasta, no a envases enteros. De la familia no va nada más que la compra común. Las comidas fuera, libres o de capricho no aparecen.
+
+**Qué hace Plato con lo comido:** lo pasa solo a su diario, una vez por comida. Si lo borras en Plato, no vuelve. Un día en el que solo hay platos de Táper no cuenta para juzgar las calorías hasta que la persona dice si comió algo más.
 
 ## Qué hace Táper con la orden
 
@@ -91,8 +95,8 @@ Si se pasa de precio, Plato manda otra ronda: baja el tope por plato, quita un 5
 
 | App | Campos que usa | Campos añadidos, opcionales |
 |---|---|---|
-| Dominada | `fecha`, `estado`, `tipo` (`fuerza` o `descanso`), `seriesEfectivas`, `intensidad`, `grupos`, `piernaDura` | `minutos` de la sesión |
-| Zancada | `fecha`, `estado`, `tipo`, `intensidad` | `km`, y `kcal` si hay reloj |
+| Dominada | `fecha`, `estado`, `tipo` (`fuerza` o `descanso`), `seriesEfectivas`, `intensidad`, `grupos`, `piernaDura` | `minutos` de la sesión, y `marcas[]` en lo realizado (Dominada 15): `cadena`, `nombre` y `nivel` de cada ejercicio |
+| Zancada | `fecha`, `estado`, `tipo`, `intensidad` | `km`, `kcal` si hay reloj, y `min` si la distancia y el tiempo son medidos (Zancada 9) |
 
 - **Sin `minutos`,** Plato calcula 2 min 45 s por serie más 5 de calentamiento. Si ese día ya tenías minutos puestos, los conserva.
 - **Sin `km`,** conserva los del plan. Si no había, no propone nada: Zancada debería enviarlos siempre.
@@ -100,7 +104,7 @@ Si se pasa de precio, Plato manda otra ronda: baja el tope por plato, quita un 5
 - **Fechas:** 21 días atrás y 14 adelante. Lo `planificada` que ya pasó no cuenta, y lo `realizada` manda sobre lo previsto.
 - Varios entrenos de la misma app en un día se suman.
 
-Plato compara con el plan y propone el cambio en **Hoy › Entrenos por revisar**. Lo que respondes no se vuelve a preguntar, salvo que el entreno cambie.
+Plato compara con el plan y propone el cambio en **Consulta › Entrenos por revisar**. Lo que respondes no se vuelve a preguntar, salvo que el entreno cambie.
 
 Los días previstos de descanso también van (`tipo: "descanso"`): así, si una sesión se mueve de día, el antiguo se corrige.
 
@@ -140,4 +144,4 @@ La carrera manda sobre la pierna porque el plan de Zancada tiene fecha y el de D
 
 ## `objetivo.meta.v1`: propuesta
 
-Para cuando exista la app Objetivo. `datos`: `objetivo` (`musculo`, `mantener` o `grasa`), `fecha_meta` y `peso_objetivo_kg`, opcionales los dos últimos. Es la única excepción a la regla 4, porque la meta la escribe la persona en Objetivo. Plato aplicará los mismos límites que en Ajustes y pedirá permiso. Mientras tanto, se pone a mano en Ajustes.
+Para cuando exista la app Objetivo. `datos`: `objetivo` (`musculo`, `mantener` o `grasa`), `fecha_meta` y `peso_objetivo_kg`, opcionales los dos últimos. Es la única excepción a la regla 4, porque la meta la escribe la persona en Objetivo. Plato aplicará sus mismos límites y pedirá permiso. Mientras tanto, el objetivo se prepara en **Consulta › Tu objetivo**, donde ya se pueden juntar varias metas.

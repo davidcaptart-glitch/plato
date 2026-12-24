@@ -49,6 +49,8 @@ const guardado = (p) => p.evaluate(() => new Promise((ok, mal) => {
   // Las escrituras van en cola, así que esta termina después de las anteriores.
   q.onsuccess = () => { const t = q.result.transaction('estado', 'readwrite'); t.objectStore('estado').count(); t.oncomplete = () => { q.result.close(); ok(); }; };
 }));
+/** Va a una pantalla. El menú de abajo tiene su propia prueba. */
+const ir = async (p, ruta) => { await p.evaluate((r) => { location.hash = r; }, ruta); await p.waitForTimeout(60); };
 const boton = (p, n, exact = true) => p.getByRole('button', { name: n, exact });
 const sinDesborde = async (p, donde) =>
   assert.ok(await p.evaluate(() => { const m = document.getElementById('main-scroll') ?? document.documentElement; return m.scrollWidth <= m.clientWidth; }), `se desborda a lo ancho: ${donde}`);
@@ -67,8 +69,8 @@ async function configurar(p, { capturas = false, salud = false, alergenos = [] }
   if (salud) await p.getByRole('checkbox').check();
   await boton(p, 'Seguir').click();
   await boton(p, 'Seguir').click();
-  await p.getByText('Elige qué buscas.').waitFor();
-  await p.getByText(salud ? 'Perder grasa' : 'Ganar músculo', { exact: true }).click();
+  await p.getByText('Elige al menos una meta.').waitFor();
+  await p.getByText(salud ? 'Adelgazar' : 'Ganar músculo', { exact: true }).click();
   if (capturas) await foto(p, '2-objetivo');
   await boton(p, 'Seguir').click();
   for (const [dia, tipo, km] of [['Martes', 'Suave', '8'], ['Domingo', 'Tirada larga', '16']]) {
@@ -91,7 +93,10 @@ async function configurar(p, { capturas = false, salud = false, alergenos = [] }
   await boton(p, 'lunes').click();
   for (const a of alergenos) await boton(p, a).click();
   if (capturas) await foto(p, '5-cocina');
-  await boton(p, 'Ver qué como hoy').click();
+  await boton(p, 'Empezar la consulta').click();
+  await p.getByTestId('objetivo').waitFor();
+  if (capturas) await foto(p, '5b-consulta');
+  await ir(p, '/plan');
   await p.getByTestId('kcal').waitFor();
 }
 const kcal = async (p) => Number((await p.getByTestId('kcal').innerText()).replace(/[^\d]/g, ''));
@@ -129,7 +134,7 @@ const pruebas = {
   async 'registrar comida, peso, copia y borrado'() {
     const { p, errores } = await abrir();
     await configurar(p);
-    await p.getByRole('link', { name: 'Registrar comida' }).click();
+    await ir(p, '/diary');
     await boton(p, 'Añadir alimento a Comida').click();
     await p.getByPlaceholder('Busca o escribe qué comes').fill('Lentejas');
     await p.getByText('Crear «Lentejas» a mano').click();
@@ -147,18 +152,18 @@ const pruebas = {
     await sinDesborde(p, 'Registrar');
     await foto(p, '9-registrar');
     for (const [enlace, titulo] of [['Alimentos', 'Alimentos'], ['Platos', 'Platos']]) {
-      await p.getByRole('link', { name: 'Registrar' }).click();
+      await ir(p, '/diary');
       await p.getByRole('link', { name: enlace }).click();
       await p.getByRole('heading', { name: titulo, exact: true }).waitFor();
       await sinDesborde(p, titulo);
     }
-    await p.getByRole('link', { name: 'Hoy' }).click();
+    await ir(p, '/plan');
     await p.getByText('registrados').first().waitFor();
     assert.match(await p.getByTestId('fibra').innerText(), /^Fibra: \? de \d+ g, con dato en 0 de 1 alimento$/);
     assert.ok(!(await p.getByText('0,00 € de 40,00 €').count()), 'el coste cuenta en el presupuesto');
 
     // Favorito, y repetir el día anterior desde mañana.
-    await p.getByRole('link', { name: 'Registrar', exact: true }).click();
+    await ir(p, '/diary');
     await boton(p, 'Añadir alimento a Cena').click();
     await p.getByRole('dialog').getByText('Lentejas').first().click();
     await boton(p, 'Favorito').click();
@@ -176,13 +181,14 @@ const pruebas = {
     assert.equal(await boton(p, 'Repetir el día anterior').count(), 0, 'no se puede duplicar');
     await boton(p, 'Deshacer').first().click();
     await boton(p, 'Repetir el día anterior').waitFor();
-    await p.getByRole('link', { name: 'Hoy' }).click();
+    await ir(p, '/');
     await boton(p, 'Hambre 2 de 5').click();
     await boton(p, 'Energía 4 de 5').click();
     await p.locator('[aria-label="Hambre 2 de 5"][aria-pressed=true]').waitFor();
 
+    await ir(p, '/plan');
     const antes = await kcal(p);
-    await p.getByRole('link', { name: 'Progreso' }).click();
+    await ir(p, '/datos');
     await boton(p, 'Anotar').click();
     await p.getByLabel('Peso en kilos').fill('80');
     await boton(p, 'Guardar').click();
@@ -208,7 +214,7 @@ const pruebas = {
     await p.waitForTimeout(300);
     await foto(p, '46-cintura');
     await p.getByRole('button', { name: /^Eliminar la medida/ }).first().click();
-    await p.getByRole('link', { name: 'Hoy' }).click();
+    await ir(p, '/');
     await p.getByText('Han pasado 28 días desde la última medida.').waitFor();
     await p.getByText('Toca medirte la cintura').evaluate((e) => e.scrollIntoView({ block: 'center' }));
     await foto(p, '47-toca-medir');
@@ -219,10 +225,10 @@ const pruebas = {
     await p.getByText('84,5 cm', { exact: true }).first().waitFor();
     await p.getByRole('button', { name: /^Eliminar la medida/ }).last().click();
     await p.getByText('86 cm', { exact: true }).waitFor({ state: 'detached' });
-    await p.getByRole('link', { name: 'Hoy' }).click();
+    await ir(p, '/plan');
     await p.waitForFunction((k) => Number(document.querySelector('[data-testid=kcal]')?.innerText.replace(/[^\d]/g, '')) > k, antes);
 
-    await p.getByRole('link', { name: 'Ajustes' }).click();
+    await ir(p, '/ajustes');
     await sinDesborde(p, 'Ajustes');
     await foto(p, '11-ajustes');
     await p.getByText('Regular el cálculo').click();
@@ -250,9 +256,9 @@ const pruebas = {
     await p.locator('input[type=file]').setInputFiles(archivo);
     await boton(p, 'Recuperar copia').click();
     await p.getByText('Copia recuperada').waitFor();
-    await p.getByTestId('kcal').waitFor();
+    await ir(p, '/plan');
     assert.ok((await kcal(p)) > antes, 'recupera perfil y peso');
-    await p.getByRole('link', { name: 'Progreso' }).click();
+    await ir(p, '/datos');
     await p.getByText('84,5 cm', { exact: true }).first().waitFor();
     assert.deepEqual(errores, []);
   },
@@ -267,7 +273,7 @@ const pruebas = {
       pedidos++;
       return r.fulfill({ json: { status: 'success', result: { id: 'product_found' }, product: { ...crema, traces_tags: ['en:soybeans'], states_tags: ['en:ingredients-completed'] } } });
     });
-    await p.getByRole('link', { name: 'Registrar comida' }).click();
+    await ir(p, '/diary');
     const d = p.getByRole('dialog');
     const anadir = async (nombre, aviso) => {
       await boton(p, 'Añadir alimento a Comida').click();
@@ -301,7 +307,7 @@ const pruebas = {
     assert.equal(pedidos, 1);
     await sinDesborde(p, 'Alimentos con avisos');
     await foto(p, '53-alimentos');
-    await p.getByRole('link', { name: 'Ajustes' }).click();
+    await ir(p, '/ajustes');
     await p.getByText('Alergias e intolerancias (opcional)').evaluate((e) => e.scrollIntoView());
     assert.equal(await p.locator('fieldset button[aria-pressed=true]').filter({ hasText: /Lácteos|Soja/ }).count(), 2);
     await foto(p, '54-alergias');
@@ -311,7 +317,7 @@ const pruebas = {
     const { ctx, p, errores } = await abrir({ serviceWorkers: 'block' });
     await configurar(p, { alergenos: ['Huevo'] });
     await ctx.route((u) => u.origin !== new URL(BASE).origin, (r) => r.abort());
-    await p.getByRole('link', { name: 'Registrar comida' }).click();
+    await ir(p, '/diary');
     const d = p.getByRole('dialog');
     const buscador = p.getByPlaceholder('Busca o escribe qué comes');
     await boton(p, 'Añadir alimento a Comida').click();
@@ -380,7 +386,7 @@ const pruebas = {
     await p.getByTestId('kcal').waitFor();
     assert.equal(await kcal(p), k);
     await cargaHoy(p, 'Duro o series', '12');
-    await p.getByRole('link', { name: 'Registrar', exact: true }).click();
+    await ir(p, '/diary');
     await foto(p, '12-sin-conexion');
     await ctx.setOffline(false);
     // Lo que hace hoy Táper al actualizarse: borrar las cachés de las demás apps.
@@ -393,7 +399,7 @@ const pruebas = {
     }, total);
     await ctx.setOffline(true);
     await p.goto(BASE);
-    await p.getByTestId('kcal').waitFor();
+    await p.getByTestId('objetivo').waitFor();
     assert.deepEqual(errores, []);
   },
   async 'leer una etiqueta con una foto, también sin conexión'() {
@@ -471,7 +477,7 @@ const pruebas = {
     await p.waitForTimeout(300);
     await foto(p, '70-agua');
 
-    await p.getByRole('link', { name: 'Progreso' }).click();
+    await ir(p, '/datos');
     await boton(p, 'Anotar otras medidas').click();
     await p.getByLabel('Brazo').fill('345');
     await p.getByText('Entre 15 y 70 cm.').waitFor();
@@ -504,7 +510,7 @@ const pruebas = {
     await p.getByText('74,4 kg').first().waitFor({ state: 'detached' });
 
     // Cuatro días con alimentos genéricos, y otro envasado.
-    await p.getByRole('link', { name: 'Ajustes' }).click();
+    await ir(p, '/ajustes');
     const [descarga] = await Promise.all([p.waitForEvent('download'), boton(p, 'Guardar copia').click()]);
     const archivo = `${CAPTURAS}/micros.json`;
     await descarga.saveAs(archivo);
@@ -528,8 +534,8 @@ const pruebas = {
     await p.getByRole('link', { name: 'Recuperar copia' }).click();
     await p.locator('input[type=file]').setInputFiles(archivo);
     await boton(p, 'Recuperar copia').click();
-    await p.getByTestId('kcal').waitFor();
-    await p.getByRole('link', { name: 'Progreso' }).click();
+    await p.getByTestId('objetivo').waitFor();
+    await ir(p, '/stats');
     const micros = p.locator('section').filter({ has: p.getByRole('heading', { name: 'Vitaminas y minerales' }) });
     const { v: [leche] } = f('Leche entera');
     const calcio = Math.round(leche * 5 + f('Lentejas').v[0] + f('Naranja').v[0] * 2);
@@ -545,7 +551,7 @@ const pruebas = {
     const { p, errores } = await abrir();
     await configurar(p);
     // Copia con 21 días comiendo lo pedido y el peso plano, sin entreno para que el objetivo sea fijo.
-    await p.getByRole('link', { name: 'Ajustes' }).click();
+    await ir(p, '/ajustes');
     const [descarga] = await Promise.all([p.waitForEvent('download'), boton(p, 'Guardar copia').click()]);
     const archivo = `${CAPTURAS}/semanas.json`;
     await descarga.saveAs(archivo);
@@ -564,23 +570,29 @@ const pruebas = {
     await p.locator('input[type=file]').setInputFiles(archivo);
     await boton(p, 'Recuperar copia').click();
     await p.getByText('Propongo +').waitFor();
+    await p.getByText('Gasto medio real').waitFor();
+    await sinDesborde(p, 'Consulta con propuesta');
+    await p.screenshot({ path: `${CAPTURAS}/14-propuesta.png` });
+    await ir(p, '/plan');
     const antes = await kcal(p);
     const prote = await p.getByTestId('Proteína').locator('dd').first().innerText();
-    await sinDesborde(p, 'Hoy con propuesta');
-    await p.screenshot({ path: `${CAPTURAS}/14-propuesta.png` });
-    await p.getByRole('link', { name: 'Progreso' }).click();
-    await p.getByText('Gasto medio real').waitFor();
+    await ir(p, '/datos');
+    await p.getByText('7 de 7 días').first().waitFor();
+    await foto(p, '17-datos');
+    await ir(p, '/stats');
     assert.equal(await p.getByText('Días con la proteína cumplida').count(), 1);
     await sinDesborde(p, 'Progreso con datos');
     await foto(p, '15-revision');
-    for (const [titulo, n] of [['Día medio frente al objetivo', '16-adherencia'], ['Pesajes', '17-peso'], ['Hambre y energía', '18-coste']]) {
+    for (const [titulo, n] of [['Día medio frente al objetivo', '16-adherencia'], ['Hambre y energía', '18-coste']]) {
       await p.getByText(titulo).first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
       await p.waitForTimeout(300);
       await foto(p, n);
     }
-    await p.getByRole('link', { name: 'Hoy' }).click();
+    await ir(p, '/plan');
     assert.equal(await kcal(p), antes, 'nada cambia sin aceptar');
+    await ir(p, '/');
     await boton(p, 'Aceptar').click();
+    await ir(p, '/plan');
     await p.getByText('Ajuste por tu peso').waitFor();
     const despues = await kcal(p);
     assert.ok(despues - antes >= 100 && despues - antes <= 150, `${antes} → ${despues}`);
@@ -590,12 +602,12 @@ const pruebas = {
     await p.reload();
     await p.getByTestId('kcal').waitFor();
     assert.equal(await kcal(p), despues, 'se conserva al recargar');
-    await p.getByRole('link', { name: 'Progreso' }).click();
+    await ir(p, '/');
     await p.getByText('Aún no puedo opinar').waitFor();
     await foto(p, '19-esperando');
     await p.getByText('Cambios anteriores').click();
     await boton(p, 'Quitar los cambios').click();
-    await p.getByRole('link', { name: 'Hoy' }).click();
+    await ir(p, '/plan');
     await p.waitForFunction((k) => Number(document.querySelector('[data-testid=kcal]')?.innerText.replace(/[^\d]/g, '')) === k, antes);
     assert.deepEqual(errores, []);
   },
@@ -624,9 +636,10 @@ const pruebas = {
     const antes = await kcal(p);
     await buzon('readwrite', { esquema: 'dominada.carga.v1', origen: 'dominada', datos: [{ fecha: hoy, tipo: 'fuerza', estado: 'realizada', seriesEfectivas: 16, intensidad: 'dura' }] });
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await p.getByRole('link', { name: 'Entrenos por revisar' }).waitFor();
+    await p.waitForTimeout(200);
     assert.equal(await kcal(p), antes);
-    await foto(p, '30-hoy-aviso');
+    await ir(p, '/');
+    await p.getByRole('link', { name: 'Entrenos por revisar' }).waitFor();
     await p.getByRole('link', { name: 'Entrenos por revisar' }).click();
     await p.getByText('50 min de fuerza, intensidad dura').waitFor();
     await p.getByRole('button', { name: 'Usar: Hoy' }).click();
@@ -652,10 +665,11 @@ const pruebas = {
     await guardado(p);
     await p.reload();
     await p.getByText('Nada por revisar').waitFor();
-    await p.getByRole('link', { name: 'Hoy', exact: true }).last().click();
+    await ir(p, '/plan');
     await p.getByText('Gasto que marca tu reloj').waitFor();
     await p.getByText('50 min de fuerza, intensidad dura').waitFor();
     assert.ok(await kcal(p) > antes + 500);
+    await ir(p, '/');
     assert.equal(await p.getByRole('link', { name: 'Entrenos por revisar' }).count(), 0);
     await p.getByRole('link', { name: 'Tu semana de entrenos' }).waitFor();
     assert.deepEqual(errores, []);
@@ -663,7 +677,7 @@ const pruebas = {
   async 'con aviso de salud no hay déficit'() {
     const { p, errores } = await abrir();
     await configurar(p, { salud: true });
-    await p.getByText('Marcaste una condición de salud.').waitFor();
+    await p.getByText('Marcaste una condición de salud.').first().waitFor();
     await p.getByText('No aplico déficit porque').waitFor();
     assert.equal(await p.getByText('Tu objetivo', { exact: true }).count(), 0);
     assert.deepEqual(errores, []);
@@ -677,7 +691,7 @@ if (process.env.PLATO_URL || existsSync(path.join(TAPER, 'js/buzon.js'))) prueba
   // Nada de la prueba sale a los servidores de Táper.
   await ctx.route((u) => u.origin !== new URL(BASE).origin, (r) => r.abort());
   await configurar(p, { alergenos: ['Lácteos'] });
-  await p.getByRole('link', { name: 'Menú con Táper' }).click();
+  await p.getByRole('link', { name: 'Orden a Táper' }).click();
   await p.getByText('mínimo 26 g en comida y cena').waitFor();
   await foto(p, '20-orden');
   await boton(p, 'Enviar orden a Táper').click();
@@ -726,20 +740,41 @@ if (process.env.PLATO_URL || existsSync(path.join(TAPER, 'js/buzon.js'))) prueba
   await p.getByRole('heading', { name: 'Día a día' }).evaluate((e) => e.scrollIntoView());
   await foto(p, '23-dias');
 
-  // Un plato del menú va al diario con sus números.
-  await p.getByRole('button', { name: /^Apuntar: / }).first().click();
-  await p.getByRole('button', { name: /^Apuntado: / }).first().waitFor();
-  await p.getByRole('link', { name: 'Hoy', exact: true }).last().click();
-  await p.getByRole('link', { name: 'Hoy en Táper' }).waitFor();
-  await p.getByRole('heading', { name: 'Esta semana' }).evaluate((e) => e.scrollIntoView());
-  await foto(p, '24-hoy-taper');
+  // Los platos se ven en Táper; aquí solo si cumple. Lo comido y lo comprado llega solo.
+  assert.equal(await p.getByRole('button', { name: /^Apuntar/ }).count(), 0);
+  const conDatos = !!primero.datos.comido;
+  if (!conDatos) console.log('      ATENCIÓN: este Táper aún no cuenta lo comido');
+  else {
+    await t.bringToFront();
+    // El plan de la semana ya existía ayer: ayer se comió lo previsto y hoy por la mañana se hizo la compra.
+    await t.evaluate(`(()=>{const a=addDays(todayISO(),-1),w=weekStartFor(a);if(!S.plans[w]){S.plans[w]={start:w,slots:{},small:{}};}S.plans[w].createdAt="2000-01-01";S.home.start=null;S.home.startedAt=0;
+      const r=R.filter(x=>!x.small&&!x.cap);S.plans[w].slots[a+"|comida"]={recipe:r[0].id};S.plans[w].slots[a+"|cena"]={recipe:r[1].id};
+      S.tickets=[{id:"t1",date:a,m:a.slice(0,7),list:"suelta",super:"mercadona",total:21.5,food:20,lines:[{food:true,amount:20,qty:1,desc:"ARROZ",name:"Arroz"}],checks:[]}];save()})()`);
+    await t.waitForTimeout(1200);
+    const comido = (await buzon()).datos;
+    assert.ok(comido.comido.filter((c) => c.estado === 'comido').length >= 2, JSON.stringify(comido.comido));
+    await p.bringToFront();
+    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await ir(p, '/');
+    await p.getByText('Ayer, ¿comiste algo fuera del menú?').waitFor();
+    await foto(p, '24-ayer');
+    await boton(p, 'Nada más').click();
+    await p.getByText('Ayer, ¿comiste algo fuera del menú?').waitFor({ state: 'detached' });
+    await ir(p, '/datos');
+    assert.match(await p.getByTestId('comida').innerText(), /de 1 días/);
+    assert.match(await p.getByTestId('compra').innerText(), /1 producto, 20,00/);
+    await sinDesborde(p, 'Mis datos con Táper');
+  }
+  await ir(p, '/plan');
+  await p.getByRole('link', { name: 'Orden a Táper' }).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await foto(p, '24-plan-taper');
 
   // Con muy poco dinero: pide más barato sin bajar la proteína, y al final lo reconoce.
-  await p.getByRole('link', { name: 'Ajustes' }).click();
+  await ir(p, '/ajustes');
   await p.getByLabel('Presupuesto semanal').fill('15');
   await boton(p, 'Guardar cambios').click();
-  await p.getByRole('link', { name: 'Hoy', exact: true }).click();
-  await p.getByRole('link', { name: /Menú con Táper|Hoy en Táper/ }).click();
+  await ir(p, '/plan');
+  await p.getByRole('link', { name: 'Orden a Táper' }).click();
   await p.getByText('La orden se ha quedado antigua').waitFor();
   await boton(p, 'Actualizar orden').click();
   const justo = await aceptar('Plato te dice qué necesitas comer');
@@ -791,6 +826,7 @@ pruebas['pregunta a Plato'] = async () => {
   const { ctx, p, errores } = await abrir({ serviceWorkers: 'block' });
   await configurar(p);
   const total = await kcal(p);
+  await ir(p, '/');
   await p.getByRole('link', { name: 'Pregunta a Plato' }).click();
   await boton(p, '¿Qué ceno?').waitFor();
   await foto(p, '50-preguntar');
@@ -841,8 +877,9 @@ pruebas['pregunta a Plato'] = async () => {
   await ctx.setOffline(false);
 
   // Volver conserva la conversación; Hoy ya tiene los cambios.
-  await p.getByRole('link', { name: 'Hoy', exact: true }).first().click();
+  await ir(p, '/plan');
   assert.notEqual(await kcal(p), total);
+  await ir(p, '/');
   await p.getByRole('link', { name: 'Pregunta a Plato' }).click();
   await p.getByRole('heading', { name: '¿Qué ceno?' }).waitFor();
   assert.deepEqual(errores, []);
@@ -854,7 +891,7 @@ if (process.env.PLATO_URL || [DOMINADA, ZANCADA].every((d) => existsSync(path.jo
   ctx.setDefaultTimeout(10000);
   await configurar(p);
   const hoyKcal = await kcal(p);
-  await p.getByRole('link', { name: 'Menú con Táper' }).click();
+  await p.getByRole('link', { name: 'Orden a Táper' }).click();
   await boton(p, 'Enviar orden a Táper').click();
   await p.getByText('Falta la respuesta de Táper').waitFor();
   const buzon = (k) => p.evaluate((clave) => new Promise((ok, mal) => {
@@ -890,7 +927,7 @@ if (process.env.PLATO_URL || [DOMINADA, ZANCADA].every((d) => existsSync(path.jo
 
   // Plato propone, y al aceptar ve el choque.
   await volver(p);
-  await p.getByRole('link', { name: 'Hoy', exact: true }).last().click();
+  await ir(p, '/');
   await p.getByRole('link', { name: 'Entrenos por revisar' }).click();
   await boton(p, 'Usar todos').click();
   await p.getByText('Nada por revisar').waitFor();
@@ -936,10 +973,14 @@ if (process.env.PLATO_URL || [DOMINADA, ZANCADA].every((d) => existsSync(path.jo
   await p.getByText('Nada por revisar').waitFor();
 
   // También en automático, lo que cambies a mano se respeta.
-  await p.getByRole('link', { name: 'Hoy', exact: true }).last().click();
+  await ir(p, '/plan');
   await cargaHoy(p, 'Duro o series', '12');
   await volver(p);
   assert.match(await p.locator('header p').first().innerText(), /12 km/);
+  // Lo que hacen las otras apps se ve en Mis datos.
+  await ir(p, '/datos');
+  assert.match(await p.getByTestId('deporte').innerText(), /7 km/);
+  await ir(p, '/');
   await p.getByRole('link', { name: 'Tu semana de entrenos' }).click();
 
   // El mismo contenido, por archivo.
@@ -959,7 +1000,7 @@ pruebas['web de presentación'] = async () => {
     await p.evaluate(() => navigator.serviceWorker.ready);
     for (const ruta of ['landing/', 'landing/index.html']) {
       await p.goto(BASE + ruta);
-      await p.getByRole('heading', { level: 1, name: 'Come lo que pide tu día.' }).waitFor();
+      await p.getByRole('heading', { level: 1, name: 'Tu nutricionista, en el móvil.' }).waitFor();
     }
     await p.getByRole('tab', { name: 'iPhone' }).click();
     await p.getByText('sin rellenar nada todavía').waitFor();
@@ -984,6 +1025,56 @@ pruebas['web de presentación'] = async () => {
     assert.deepEqual(ajenas, [], 'la web no pide nada fuera');
     assert.deepEqual(errores, []);
   }
+};
+
+// El objetivo se desarrolla con Plato: con una frase o eligiendo, y la consulta lo sigue.
+pruebas['objetivo combinado, señales y las tres pantallas'] = async () => {
+  const { p, errores } = await abrir({ viewport: { width: 360, height: 740 } });
+  await configurar(p);
+  const normal = await kcal(p);
+  const nav = (n) => p.getByRole('navigation').getByRole('link', { name: n, exact: true });
+  assert.deepEqual(await p.getByRole('navigation').getByRole('link').allInnerTexts(), ['Consulta', 'Mis datos', 'Mi plan']);
+  await nav('Consulta').click();
+  await p.getByText('Semana 1 de 12').waitFor();
+  await p.getByRole('link', { name: 'Ver o cambiar' }).click();
+  await p.getByLabel('Cuéntame qué quieres conseguir').fill('Quiero estar ágil pero musculado, no muy musculado');
+  await boton(p, 'Buscar mis metas en la frase').click();
+  await p.getByTestId('propuesta').getByText('Ágil y con algo de músculo').waitFor();
+  await sinDesborde(p, 'Objetivo');
+  await p.waitForTimeout(4500);
+  await p.screenshot({ path: `${CAPTURAS}/80-objetivo.png` });
+  await p.getByTestId('propuesta').evaluate((e) => e.scrollIntoView());
+  await foto(p, '81-propuesta');
+  // Metas opuestas y más de tres.
+  await p.getByRole('button', { name: /^Mantenerme/ }).click();
+  await p.getByText('piden comer lo contrario').waitFor();
+  await p.getByRole('button', { name: /^Ganar músculo/ }).click();
+  await p.getByRole('button', { name: /^Ganar elasticidad/ }).click();
+  await p.getByRole('button', { name: /^Ganar fuerza/ }).click();
+  await p.getByText('Como mucho 3 a la vez').waitFor();
+  await p.getByRole('button', { name: /^Ganar elasticidad/ }).click();
+  await boton(p, 'Guardar objetivo').click();
+  assert.equal(await p.getByTestId('objetivo').innerText(), 'Ágil y con algo de músculo');
+  await boton(p, 'Agilidad 3 de 5').click();
+  await p.getByTestId('revision').getByText('3 de 5: es el punto de partida', { exact: false }).waitFor();
+  await sinDesborde(p, 'Consulta');
+  await foto(p, '82-consulta');
+  await p.getByTestId('revision').evaluate((e) => e.scrollIntoView());
+  await foto(p, '83-revision');
+  await nav('Mi plan').click();
+  await p.getByText('para ganar algo de músculo y seguir ligero').waitFor();
+  const suave = await kcal(p);
+  assert.ok(suave < normal && suave > normal * 0.93, `${normal} → ${suave}`);
+  await foto(p, '84-plan');
+  await nav('Mis datos').click();
+  await p.getByTestId('deporte').waitFor();
+  await sinDesborde(p, 'Mis datos');
+  await foto(p, '85-datos');
+  await guardado(p);
+  await p.reload();
+  await nav('Consulta').click();
+  assert.equal(await p.getByTestId('objetivo').innerText(), 'Ágil y con algo de músculo');
+  assert.deepEqual(errores, []);
 };
 
 // SOLO=etiqueta repite solo los bloques cuyo nombre lo contiene.

@@ -7,17 +7,21 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Spinner } from '@/components/Spinner';
 import { Button } from '@/components/ui/button';
 import { useCoordinar } from '@/hooks/entrenos';
+import { usePasarComido } from '@/hooks/comido';
 import { usePlan } from '@/hooks/plan';
 import { onCambioExterno } from '@/lib/localApi';
 import { invalidate } from '@/lib/liveStore';
 import AjustesPage from '@/pages/ajustes';
 import ConfiguracionPage from '@/pages/configuracion';
+import ConsultaPage from '@/pages/consulta';
+import DatosPage from '@/pages/datos';
 import DiaryPage from '@/pages/diary';
 import EntrenosPage from '@/pages/entrenos';
-import HoyPage from '@/pages/hoy';
 import ImportPage from '@/pages/import';
 import ItemsPage from '@/pages/items';
 import MealsPage from '@/pages/meals';
+import ObjetivoPage from '@/pages/objetivo';
+import PlanPage from '@/pages/plan';
 import PreguntarPage from '@/pages/preguntar';
 import ProgressPage from '@/pages/progress';
 import TaperPage from '@/pages/taper';
@@ -28,6 +32,7 @@ function Pantallas() {
   const [location] = useHashLocation();
   const { plan, error } = usePlan();
   useCoordinar(plan);
+  usePasarComido();
   useEffect(() => {
     onCambioExterno(() => invalidate(() => true));
   }, []);
@@ -53,7 +58,10 @@ function Pantallas() {
     <AppLayout>
       <ErrorBoundary resetKey={location}>
         <Switch>
-          <Route path="/" component={HoyPage} />
+          <Route path="/" component={ConsultaPage} />
+          <Route path="/objetivo" component={ObjetivoPage} />
+          <Route path="/datos" component={DatosPage} />
+          <Route path="/plan" component={PlanPage} />
           <Route path="/diary" component={DiaryPage} />
           <Route path="/stats" component={ProgressPage} />
           <Route path="/meals" component={MealsPage} />

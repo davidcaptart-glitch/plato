@@ -1,16 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
-import { MessageCircleQuestion, NotebookPen } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CargaDialog, textoCarga } from '@/components/plan/CargaDialog';
-import { AvisoAjuste } from '@/components/plan/AjusteSemanal';
 import { AguaDia } from '@/components/plan/Agua';
-import { AvisoCintura } from '@/components/plan/AvisoCintura';
-import { SensacionesDia } from '@/components/plan/Sensaciones';
-import { RepetirAyer } from '@/components/diary/RepetirAyer';
 import { Tarjeta } from '@/components/plan/campos';
-import { TarjetaEntrenos } from '@/components/plan/TarjetaEntrenos';
 import { TarjetaTaper } from '@/components/plan/TarjetaTaper';
 import { ResumenDia } from '@/components/plan/ResumenDia';
 import { useDay, useRange } from '@/hooks/data';
@@ -31,7 +26,8 @@ const fechaLarga = (d: DayKey) => {
 };
 const signo = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
 
-export default function HoyPage() {
+/** Lo que necesitas hoy y la orden que recibe Táper. Los platos se ven allí. */
+export default function PlanPage() {
   const hoy = useHoy();
   const { plan } = usePlan();
   const semana = useMemo(() => semanaDe(hoy), [hoy]);
@@ -52,8 +48,8 @@ export default function HoyPage() {
     <div className="space-y-4">
       <header className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{fechaLarga(hoy)}</h1>
-          <p className="text-muted-foreground">{textoCarga(cargaDe(plan, hoy))}</p>
+          <h1 className="text-2xl font-bold tracking-tight">Mi plan</h1>
+          <p className="text-muted-foreground">{fechaLarga(hoy)}. {textoCarga(cargaDe(plan, hoy))}</p>
         </div>
         <Button variant="outline" onClick={() => setEditando(hoy)}>Cambiar</Button>
       </header>
@@ -64,23 +60,14 @@ export default function HoyPage() {
         </p>
       )}
 
-      <AvisoAjuste hoy={hoy} />
-      <TarjetaEntrenos />
-
-      <Tarjeta>
+      <Tarjeta titulo="Lo que necesitas hoy">
         <ResumenDia objetivo={o} dia={view} />
-        <Button asChild className="mt-4 h-12 w-full text-base">
-          <Link href="/diary" onClick={() => setSelectedDay(hoy)}><NotebookPen /> Registrar comida</Link>
+        <Button asChild variant="outline" className="mt-4 h-11 w-full">
+          <Link href="/diary" onClick={() => setSelectedDay(hoy)}><Plus /> Añadir algo fuera del menú</Link>
         </Button>
-        <Button asChild variant="outline" className="mt-2 h-12 w-full text-base">
-          <Link href="/preguntar"><MessageCircleQuestion /> Pregunta a Plato</Link>
-        </Button>
-        {view.nutrition.calories === 0 && <RepetirAyer dia={hoy} className="mt-2 h-12 w-full text-base" />}
       </Tarjeta>
 
-      <AguaDia dia={hoy} />
-      <SensacionesDia dia={hoy} />
-      <AvisoCintura hoy={hoy} />
+      <TarjetaTaper />
 
       <Tarjeta titulo="Por qué estos números">
         <dl className="divide-y divide-gray-100">
@@ -132,7 +119,7 @@ export default function HoyPage() {
         <p className="mt-3 text-sm text-muted-foreground">Toca un día para cambiar solo ese día. La semana tipo está en Ajustes.</p>
       </Tarjeta>
 
-      <TarjetaTaper />
+      <AguaDia dia={hoy} />
 
       {(perfil.presupuestoSemana > 0 || faltan >= 0) && (
         <Tarjeta>

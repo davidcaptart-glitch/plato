@@ -5,6 +5,7 @@ import { mutate, peekLive, setLive, useLive } from '@/lib/liveStore';
 import { background } from '@/lib/notify';
 import { evaluar, type Evaluacion } from '@/plan/ajuste';
 import { diaSemana, objetivoDe, type ObjetivoDia } from '@/plan/calculo';
+import { sinCerrar } from '@/suite/comido';
 import type { Plan } from '@/plan/tipos';
 import { useRange, useWeights } from './data';
 
@@ -44,6 +45,7 @@ export function useEvaluacion(hoy: DayKey): Evaluacion | undefined {
     for (const e of data) kcal.set(e.day, (kcal.get(e.day) ?? 0) + e.item.calories);
     // Un día con calorías sin dato se queda corto: no sirve para juzgar lo que comes.
     for (const e of data) if (e.item.sinDato?.includes('calories')) kcal.delete(e.day);
+    for (const d of sinCerrar(data, plan.cerrados)) kcal.delete(d);
     return evaluar(plan, logs, kcal, hoy) ?? undefined;
   }, [plan, logs, ready, data, hoy]);
 }

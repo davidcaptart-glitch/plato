@@ -20,19 +20,6 @@ function Propuesta({ e, hoy }: { e: Evaluacion; hoy: DayKey }) {
   );
 }
 
-/** En Hoy solo aparece si hay algo que decidir. */
-export function AvisoAjuste({ hoy }: { hoy: DayKey }) {
-  const e = useEvaluacion(hoy);
-  if (e?.estado !== 'propuesta') return null;
-  return (
-    <section className="rounded-2xl border-2 border-primary bg-white p-4 shadow-sm" aria-label="Propuesta de ajuste">
-      <h2 className="text-lg font-semibold">{e.titulo}</h2>
-      <p className="mt-1 text-sm">{e.texto}</p>
-      <Propuesta e={e} hoy={hoy} />
-    </section>
-  );
-}
-
 export function RevisionSemanal({ hoy }: { hoy: DayKey }) {
   const { plan } = usePlan();
   const e = useEvaluacion(hoy);

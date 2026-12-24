@@ -1,24 +1,18 @@
-import { alergenosDeTaper } from '@/data/alergenos';
 import { useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { AlertTriangle, ArrowLeft, Check, ChevronDown, ExternalLink, Plus } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import { Tarjeta } from '@/components/plan/campos';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { enviarOrden, guardarMenu, useTaper } from '@/hooks/suite';
-import { useDay } from '@/hooks/data';
-import { useDiaryActions } from '@/hooks/useDiaryActions';
 import { formatPrice } from '@/lib/currency';
 import { dayNoon, relativeDayLabel, type DayKey } from '@/lib/dates';
-import { newId } from '@/lib/nutrition';
 import { reportError } from '@/lib/notify';
 import { cn } from '@/lib/utils';
-import type { MealType } from '@/data/types';
-import { leerMenu, renegociar, RONDAS_MAX, type Cumplimiento, type DiaCumple, type Menu, type Momento, type Orden, type PlatoMenu } from '@/suite/taper';
+import { leerMenu, renegociar, RONDAS_MAX, type Cumplimiento, type DiaCumple, type Menu, type Momento, type Orden } from '@/suite/taper';
 
 const NOMBRE: Record<Momento, string> = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', comida: 'Comida', merienda: 'Merienda', cena: 'Cena' };
-const EN_DIARIO: Record<Momento, MealType> = { desayuno: 'breakfast', almuerzo: 'snack', comida: 'lunch', merienda: 'snack', cena: 'dinner' };
 const euros = (n: number) => formatPrice(n, 'EUR');
 const nombreDia = (d: DayKey, hoy: DayKey) => {
   const s = relativeDayLabel(d, hoy) ?? dayNoon(d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' });
@@ -51,13 +45,13 @@ export default function TaperPage() {
   return (
     <div className="space-y-4">
       <header>
-        <Link href="/" className="-ml-1 mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary"><ArrowLeft className="h-4 w-4" /> Hoy</Link>
-        <h1 className="text-2xl font-bold tracking-tight">Menú con Táper</h1>
-        <p className="text-muted-foreground">Plato dice qué necesitas. Táper decide los platos y la compra.</p>
+        <Link href="/plan" className="-ml-1 mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary"><ArrowLeft className="h-4 w-4" /> Mi plan</Link>
+        <h1 className="text-2xl font-bold tracking-tight">Orden a Táper</h1>
+        <p className="text-muted-foreground">Yo digo qué necesitas. Los platos, las recetas y la compra se ven en Táper.</p>
       </header>
 
       {!vigente && (
-        <Tarjeta titulo={caducada ? 'Tu última orden ha terminado' : 'Pide tu menú'}>
+        <Tarjeta titulo={caducada ? 'Tu última orden ha terminado' : 'Lo que necesitas estos días'}>
           <Resumen orden={ahora} />
           <Button className="mt-4 h-12 w-full text-base" disabled={ocupado} onClick={() => void enviar(nueva(), 'Orden enviada. Ábrela en Táper')}>Enviar orden a Táper</Button>
           <p className="mt-3 text-sm text-muted-foreground">Van las calorías, los macros, el presupuesto, los días de táper y lo que no comes. Tu peso y tus datos de salud no salen de Plato.</p>
@@ -83,7 +77,6 @@ export default function TaperPage() {
         <>
           <Veredicto orden={vigente} c={cumple} ocupado={ocupado} onRenegociar={(o) => void enviar(o, 'Orden más barata enviada. Ábrela en Táper')} />
           <Dias c={cumple} hoy={hoy} />
-          {menu && menu.datos.compra.length > 0 && <Compra menu={menu} />}
         </>
       )}
 
@@ -209,7 +202,7 @@ function Dia({ d, hoy }: { d: DiaCumple; hoy: DayKey }) {
         <ChevronDown aria-hidden="true" className="h-5 w-5 flex-none text-gray-400 transition-transform group-open:rotate-180" />
       </summary>
       <div className="border-t border-gray-100 px-4 py-3 text-sm">
-        {d.platos.map((p) => <Plato key={p.momento} p={p} dia={d.fecha} />)}
+        {d.bajoMinimo.length > 0 && <p className="py-1.5">{d.bajoMinimo.map((p) => NOMBRE[p.momento]).join(' y ')}: por debajo de tu proteína mínima. Cambia el plato en Táper.</p>}
         {d.sinPlato.length > 0 && <p className="py-1.5 text-muted-foreground">{d.sinPlato.map((m) => NOMBRE[m]).join(' y ')}: sin plato en Táper.</p>}
         {n > 0 && (
           <>
@@ -231,47 +224,6 @@ function Dia({ d, hoy }: { d: DiaCumple; hoy: DayKey }) {
           </>
         )}
       </div>
-    </details>
-  );
-}
-
-function Plato({ p, dia }: { p: PlatoMenu; dia: DayKey }) {
-  const { view } = useDay(dia);
-  const { addDish } = useDiaryActions();
-  const foodId = `taper:${p.receta}`;
-  const destino = EN_DIARIO[p.momento];
-  const apuntado = view.meals[destino].entries.some((e) => e.item.foodId === foodId);
-  // En % del plato: así media ración o repetir se apuntan sin saber los gramos.
-  const apuntar = () => addDish(dia, destino, {
-    id: newId(), foodId, name: p.nombre, servingSize: 100, servingUnit: '%', calories: p.kcal, protein: p.proteina_g, carbs: p.hidratos_g, fat: p.grasa_g,
-    fiber: 0, sugar: 0, sodium: 0, sinDato: ['fiber', 'sugar', 'sodium'], alergenos: alergenosDeTaper(p.excluidos), price: p.coste_eur, currency: 'EUR',
-  });
-  return (
-    <div className="flex items-center gap-3 py-1.5">
-      <div className="min-w-0 flex-1">
-        <p className="text-muted-foreground">{NOMBRE[p.momento]}{p.taper && ' · táper'}</p>
-        <p className="font-medium">{p.nombre}</p>
-        <p className="tabular-nums text-muted-foreground">{p.kcal} kcal · {p.proteina_g} g de proteína · {euros(p.coste_eur)}</p>
-      </div>
-      <Button variant="outline" size="sm" className="h-10 flex-none" disabled={apuntado} aria-label={`${apuntado ? 'Apuntado' : 'Apuntar'}: ${p.nombre}`} onClick={apuntar}>
-        {apuntado ? <><Check /> Apuntado</> : <><Plus /> Apuntar</>}
-      </Button>
-    </div>
-  );
-}
-
-function Compra({ menu }: { menu: Menu }) {
-  const { compra } = menu.datos;
-  const cantidad = (n: number, u: string) => (u !== 'ud' && n >= 1000 ? `${(n / 1000).toFixed(1).replace('.', ',')} ${u === 'g' ? 'kg' : 'l'}` : `${String(u === 'ud' ? Math.round(n * 10) / 10 : Math.round(n)).replace('.', ',')} ${u}`);
-  return (
-    <details className="rounded-2xl bg-white p-4 shadow-sm">
-      <summary className="cursor-pointer text-lg font-semibold">Ingredientes de tu parte ({compra.length})</summary>
-      <p className="mt-2 text-sm text-muted-foreground">Lo que gastan tus platos. La lista de la compra, con envases y lo que ya tienes en casa, está en Táper.</p>
-      <ul className="mt-2 divide-y divide-gray-100 text-sm">
-        {compra.map((x) => (
-          <li key={x.producto} className="flex justify-between gap-4 py-2"><span>{x.producto}</span><span className="flex-none tabular-nums text-muted-foreground">{cantidad(x.cantidad, x.unidad)}</span></li>
-        ))}
-      </ul>
     </details>
   );
 }

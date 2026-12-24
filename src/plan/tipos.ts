@@ -4,6 +4,8 @@ import type { Alergeno } from '@/data/alergenos';
 import type { Contornos } from './contornos';
 
 export type Objetivo = 'musculo' | 'mantener' | 'grasa';
+/** Lo que se busca; se pueden juntar varias (ver metas.ts). */
+export type Meta = 'agilidad' | 'elasticidad' | 'adelgazar' | 'fibrado' | 'musculo' | 'volumen' | 'fuerza' | 'correr' | 'energia' | 'mantener';
 export type TipoRunning = 'suave' | 'duro' | 'larga';
 export type Intensidad = 'suave' | 'media' | 'dura';
 
@@ -45,7 +47,14 @@ export interface Regulacion {
 }
 
 export interface Perfil {
+  /** La energía que piden las metas: más, igual o menos de lo que gastas. */
   objetivo: Objetivo;
+  /** Sin ellas (perfiles de antes de la 2.0) manda `objetivo`. */
+  metas?: Meta[];
+  /** El objetivo con tus palabras. No sale de Plato. */
+  metaTexto?: string;
+  /** Día en que empezó este objetivo. */
+  metaDesde?: string;
   sexo: 'hombre' | 'mujer';
   /** AAAA-MM-DD */
   nacimiento: string;
@@ -71,6 +80,9 @@ export interface Perfil {
 export interface Sensacion {
   hambre?: number;
   energia?: number;
+  /** Cómo de ágil y de suelto te notas. Se pregunta una vez por semana, si está en tu objetivo. */
+  agilidad?: number;
+  elasticidad?: number;
 }
 
 /** Respuesta a una propuesta de ajuste. Los aceptados suman desde su fecha. */
@@ -104,6 +116,10 @@ export interface Plan {
   entrenosVistos: string[];
   /** Aplicar sin preguntar lo que llegue de Dominada y Zancada. */
   entrenosSolos: boolean;
+  /** Comidas de Táper ya pasadas al diario, como «fecha|momento». */
+  comidosVistos: string[];
+  /** Días en los que has dicho que no comiste nada fuera del menú. */
+  cerrados: string[];
   /** Desde cuándo valen el objetivo y la regulación actuales. Vacío = desde siempre. */
   desde: string;
 }

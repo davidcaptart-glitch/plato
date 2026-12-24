@@ -93,7 +93,7 @@ export default function EntrenosPage() {
 
   return (
     <div className="space-y-4">
-      <Link href="/" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Hoy</Link>
+      <Link href="/datos" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Mis datos</Link>
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Entrenos</h1>
         <p className="text-muted-foreground">Lo que entrenas de verdad, para que tus calorías lo tengan en cuenta.</p>
@@ -129,7 +129,7 @@ export default function EntrenosPage() {
           <li>Abre la lista de todas las actividades y elige «Exportar CSV».</li>
           <li>Abre aquí ese archivo.</li>
         </ol>
-        <p className="mt-2 text-sm text-muted-foreground">Uso los kilómetros, las kcal del reloj y los minutos de fuerza. La distancia tiene que estar en kilómetros. Garmin no dice si fue suave o duro: mantengo lo que tenías y puedes cambiarlo en Hoy.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Uso los kilómetros, las kcal del reloj y los minutos de fuerza. La distancia tiene que estar en kilómetros. Garmin no dice si fue suave o duro: mantengo lo que tenías y puedes cambiarlo en Mi plan.</p>
         <input ref={input} type="file" accept=".csv,.json,text/csv,text/comma-separated-values,application/vnd.ms-excel,application/json" className="hidden" aria-label="Archivo de entrenos" onChange={(e) => { void abrir(e.target.files?.[0]); e.target.value = ''; }} />
         <Button variant="outline" className="mt-3 h-11" onClick={() => input.current?.click()}><FileUp /> Abrir archivo</Button>
         <p role="status" className="mt-2 text-sm empty:hidden">{aviso}</p>

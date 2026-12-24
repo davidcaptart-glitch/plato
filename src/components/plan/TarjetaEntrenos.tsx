@@ -2,7 +2,7 @@ import { Link } from 'wouter';
 import { ChevronRight, Dumbbell } from 'lucide-react';
 import { useCoordinacion } from '@/hooks/entrenos';
 
-/** Entrada en Hoy a la semana de las otras apps. Solo sale si ha llegado algo de ellas. */
+/** Entrada en Consulta a la semana de las otras apps. Solo sale si ha llegado algo de ellas. */
 export function TarjetaEntrenos() {
   const c = useCoordinacion();
   if (!c || (!c.llegan.length && !c.propuestas.length)) return null;

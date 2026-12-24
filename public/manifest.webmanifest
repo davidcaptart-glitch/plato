@@ -2,7 +2,7 @@
   "id": "/plato/",
   "name": "Plato",
   "short_name": "Plato",
-  "description": "Qué comer cada día según lo que entrenas",
+  "description": "Tu nutricionista en el móvil: conoce tu deporte, decide lo que necesitas y pide el menú a Táper",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

@@ -1,17 +1,13 @@
 import { useMemo, useState } from 'react';
-import { BarChart2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { Link } from 'wouter';
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChartTooltip } from '@/components/progress/ChartTooltip';
-import { CinturaCard } from '@/components/progress/CinturaCard';
-import { ContornosCard } from '@/components/progress/ContornosCard';
 import { MicrosCard } from '@/components/progress/MicrosCard';
 import { AguaResumen } from '@/components/plan/Agua';
 import { CosteSemanal } from '@/components/progress/CosteSemanal';
-import { RevisionSemanal } from '@/components/plan/AjusteSemanal';
 import { SensacionesResumen } from '@/components/plan/Sensaciones';
-import { WeightCard } from '@/components/progress/WeightCard';
 import type { Entry } from '@/data/types';
 import { useRange } from '@/hooks/data';
 import { useHoy, useObjetivos } from '@/hooks/plan';
@@ -115,9 +111,8 @@ export default function ProgressPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader icon={BarChart2} title={t('progress.title')} />
-
-      <RevisionSemanal hoy={today} />
+      <Link href="/datos" className="-ml-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Mis datos</Link>
+      <h1 className="text-2xl font-bold tracking-tight">Mi comida al detalle</h1>
 
       <div className="flex gap-1.5" role="tablist" aria-label={t('progress.rangeAria')}>
         {RANGES.map((r) => (
@@ -246,9 +241,6 @@ export default function ProgressPage() {
         </>
       )}
 
-      <WeightCard />
-      <CinturaCard hoy={today} />
-      <ContornosCard hoy={today} />
       <AguaResumen dias={s.series.map((d) => d.day)} hoy={today} />
       <CosteSemanal hoy={today} />
       <SensacionesResumen dias={s.series.map((d) => d.day)} />

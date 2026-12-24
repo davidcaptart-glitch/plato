@@ -74,7 +74,15 @@ export interface DatosMenu {
   orden: string;
   dias: Array<{ fecha: string; platos: PlatoMenu[] }>;
   compra: Array<{ producto: string; cantidad: number; unidad: string; coste_eur: number }>;
+  /** Comidas ya pasadas. Desde Táper 132; antes, vacío. */
+  comido: Comido[];
+  /** Compras hechas, de la más reciente a la más antigua. Desde Táper 132. */
+  compras: Compra[];
 }
+/** `otra`: no se comió lo previsto y Táper no sabe qué fue. */
+export type Comido = { fecha: string; momento: Momento } & ({ estado: 'otra' } | { estado: 'comido'; plato: PlatoMenu });
+/** `coste_eur` solo si hay ticket. Es la compra de toda la casa. */
+export interface Compra { fecha: string; coste_eur: number | null; productos: string[] }
 export type Menu = Sobre<DatosMenu>;
 
 const eur = (n: number) => Math.round(n * 100) / 100;
@@ -156,14 +164,16 @@ export function leerMenu(v: unknown): Menu | null {
   const o = objeto(v);
   const d = objeto(o.datos);
   if (o.esquema !== MENU || Number.isNaN(Date.parse(o.generado)) || !Array.isArray(d.dias)) return null;
+  const esPlato = (p: Record<string, any>) => MOMENTOS.includes(p.momento) && !!texto(p.nombre);
+  const plato = (p: Record<string, any>): PlatoMenu => ({
+    momento: p.momento, receta: texto(p.receta), nombre: texto(p.nombre), taper: p.taper === true,
+    raciones: numero(p.raciones, 10), kcal: numero(p.kcal, 5000), proteina_g: numero(p.proteina_g, 500),
+    hidratos_g: numero(p.hidratos_g, 1000), grasa_g: numero(p.grasa_g, 500), coste_eur: numero(p.coste_eur, 500),
+    excluidos: (Array.isArray(p.excluidos) ? p.excluidos : []).map((e: unknown) => texto(e)).filter(Boolean).slice(0, 20),
+  });
   const dias = lista(d.dias, 60).filter((x) => esFecha(x.fecha)).map((x) => ({
     fecha: x.fecha as string,
-    platos: lista(x.platos, 10).filter((p) => MOMENTOS.includes(p.momento) && texto(p.nombre)).map((p): PlatoMenu => ({
-      momento: p.momento, receta: texto(p.receta), nombre: texto(p.nombre), taper: p.taper === true,
-      raciones: numero(p.raciones, 10), kcal: numero(p.kcal, 5000), proteina_g: numero(p.proteina_g, 500),
-      hidratos_g: numero(p.hidratos_g, 1000), grasa_g: numero(p.grasa_g, 500), coste_eur: numero(p.coste_eur, 500),
-      excluidos: (Array.isArray(p.excluidos) ? p.excluidos : []).map((e: unknown) => texto(e)).filter(Boolean).slice(0, 20),
-    })).sort((a, b) => MOMENTOS.indexOf(a.momento) - MOMENTOS.indexOf(b.momento)),
+    platos: lista(x.platos, 10).filter(esPlato).map(plato).sort((a, b) => MOMENTOS.indexOf(a.momento) - MOMENTOS.indexOf(b.momento)),
   })).sort((a, b) => a.fecha.localeCompare(b.fecha));
   return {
     esquema: MENU, origen: texto(o.origen), versionApp: typeof o.versionApp === 'number' ? o.versionApp : texto(o.versionApp),
@@ -174,6 +184,14 @@ export function leerMenu(v: unknown): Menu | null {
       compra: lista(d.compra, 300).filter((c) => texto(c.producto)).map((c) => ({
         producto: texto(c.producto), cantidad: numero(c.cantidad, 1e6), unidad: texto(c.unidad, 10), coste_eur: numero(c.coste_eur, 5000),
       })),
+      comido: lista(d.comido, 200).filter((c) => esFecha(c.fecha) && MOMENTOS.includes(c.momento)).flatMap((c): Comido[] =>
+        c.estado === 'otra' ? [{ fecha: c.fecha, momento: c.momento, estado: 'otra' }]
+          : c.estado === 'comido' && esPlato(c) ? [{ fecha: c.fecha, momento: c.momento, estado: 'comido', plato: plato(c) }] : []),
+      compras: lista(d.compras, 40).filter((c) => esFecha(c.fecha)).map((c) => ({
+        fecha: c.fecha as string,
+        coste_eur: typeof c.coste_eur === 'number' && Number.isFinite(c.coste_eur) && c.coste_eur > 0 ? Math.min(c.coste_eur, 5000) : null,
+        productos: (Array.isArray(c.productos) ? c.productos : []).map((x: unknown) => texto(x)).filter(Boolean).slice(0, 100),
+      })).sort((a, b) => b.fecha.localeCompare(a.fecha)),
     },
   };
 }

@@ -13,6 +13,7 @@ const plan = {
   dias: { '2026-12-23': { running: null, fuerza: { minutos: 45, intensidad: 'media' } } },
   sensaciones: { '2026-12-23': { hambre: 2, energia: 4 } },
   cintura: { '2026-12-23': 84.5 },
+  comidosVistos: [], cerrados: [],
   contornos: { '2026-12-23': { brazo: 34.5 } },
   agua: { '2026-12-23': 750 },
   ajustes: [{ fecha: '2026-12-20', kcal: 120, aceptado: true, motivo: 'x' }],

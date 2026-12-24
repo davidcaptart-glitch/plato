@@ -239,6 +239,9 @@ function queComo(q: Intencion, d: Datos): Respuesta {
   const h = hueco(o, v.nutrition, comida, new Set(MEAL_TYPES.filter((c) => v.meals[c].entries.length)));
   const menu = d.menu?.datos.dias.find((x) => x.fecha === dia)?.platos.filter((x) => MOMENTO[x.momento] === comida) ?? [];
   const deMenu = menu.length ? [`En tu menú de Táper ${nombreDia(dia, d.hoy)} toca ${y(menu.map((x) => `${x.nombre} (${Math.round(x.kcal)} kcal, ${Math.round(x.proteina_g)} g de proteína)`))}.`] : [];
+  // El menú de Táper puede traer algo que se excluyó: nunca se nombra sin decirlo.
+  const lleva = [...new Set(menu.flatMap((x) => x.excluidos))];
+  if (lleva.length) deMenu.push(`Ojo: ese plato lleva algo que no comes (${lleva.join(', ')}). Cámbialo en Táper.`);
   const enlace = menu.length ? { a: '/taper', texto: 'Abrir el menú' } : undefined;
   if (h.kcal < 60) {
     const p = Math.round(o.proteina - v.nutrition.protein);
@@ -251,7 +254,7 @@ function queComo(q: Intencion, d: Datos): Respuesta {
   return {
     texto: [
       ...deMenu,
-      hay ? `Para ${{ breakfast: 'el desayuno', lunch: 'la comida', snack: 'picar algo', dinner: 'la cena' }[comida]} te encajan unas ${Math.round(h.kcal / 10) * 10} kcal y ${Math.round(h.proteina)} g de proteína. ${menu.length ? 'Si prefieres otra cosa:' : 'Por ejemplo:'}` : 'No encuentro ideas que encajen con lo que evitas. Puedes guardar platos tuyos en Platos y los tendré en cuenta.',
+      hay ? `Para ${{ breakfast: 'el desayuno', lunch: 'la comida', snack: 'picar algo', dinner: 'la cena' }[comida]} te encajan unas ${Math.round(h.kcal / 10) * 10} kcal y ${Math.round(h.proteina)} g de proteína. ${lleva.length ? 'En su lugar:' : menu.length ? 'Si prefieres otra cosa:' : 'Por ejemplo:'}` : 'No encuentro ideas que encajen con lo que evitas. Puedes guardar platos tuyos en Platos y los tendré en cuenta.',
       ...(hay && sinApuntar.length ? [`No has apuntado ${y(sinApuntar.map((c) => MEAL_LABELS[c].toLowerCase()))}. Si has comido, apúntalo antes: la cuenta cambia.`] : []),
       ...(hay && d.perfil.alergenos.length ? [`Evito lo que lleva ${nombrar(d.perfil.alergenos)} según su ficha. Comprueba siempre la etiqueta.`] : []),
     ],

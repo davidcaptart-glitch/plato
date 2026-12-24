@@ -31,8 +31,8 @@ export function AguaDia({ dia }: { dia: DayKey }) {
         </div>
       )}
       <div className="mt-3 flex gap-2">
-        <Button variant="outline" className="h-11 flex-1 px-2" onClick={() => sumar(250)}><GlassWater /> Vaso 250 ml</Button>
-        <Button variant="outline" className="h-11 flex-1 px-2" onClick={() => sumar(500)}><Milk /> Botella 500 ml</Button>
+        <Button variant="outline" className="h-11 flex-auto px-2 max-[389px]:[&_svg]:hidden" onClick={() => sumar(250)}><GlassWater /> Vaso 250 ml</Button>
+        <Button variant="outline" className="h-11 flex-auto px-2 max-[389px]:[&_svg]:hidden" onClick={() => sumar(500)}><Milk /> Botella 500 ml</Button>
         <Button variant="outline" className="h-11 w-11 flex-none p-0" disabled={!ml} aria-label={`Quitar ${Math.min(ml, quitar) || quitar} ml de agua`} onClick={() => sumar(-quitar)}><Undo2 /></Button>
       </div>
       {meta && cargaDe(plan, dia).running && <p className="mt-2 text-sm text-muted-foreground">Hoy corres: bebe algo más, según la sed y el calor.</p>}

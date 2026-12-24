@@ -83,6 +83,10 @@ Plato manda qué necesitas y [Táper](https://davidcaptart-glitch.github.io/tape
 
 En **Hoy › Tu semana de entrenos**, o en **Ajustes › Traer entrenos de Garmin y otras apps**. La lógica está en [src/suite/entrenos.ts](src/suite/entrenos.ts) y el formato, en [docs/contrato-suite.md](docs/contrato-suite.md).
 
+## Web de presentación
+
+Está en [public/landing/](public/landing/) y se publica en `/plato/landing/`, con el estilo de la de Táper. No forma parte de la app: el service worker no la guarda. Las pantallas son capturas reales con datos inventados; se rehacen con `npm run build && node scripts/capturas-web.mjs`.
+
 ## Desarrollo
 
 ```

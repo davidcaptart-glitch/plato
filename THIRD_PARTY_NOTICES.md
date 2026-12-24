@@ -97,3 +97,7 @@ U.S. Department of Agriculture, Agricultural Research Service. FoodData Central:
 Lee las fotos de las etiquetas en el propio móvil. Los archivos de la carpeta ocr/ se distribuyen sin cambios: tesseract.js 7.0.0, tesseract.js-core 7 (Tesseract compilado a WebAssembly) y los datos de español de tessdata_best (https://github.com/tesseract-ocr/tessdata_best) en su versión reducida. Los tres con licencia Apache 2.0.
 
 Su código no está en este repositorio: lo instala npm y se copia al compilar. Incluye Leptonica (BSD-2), libpng, zlib, libtiff, giflib, libjpeg, libwebp (BSD-3), OpenLibm (MIT, BSD e ISC), buffer, regenerator-runtime, zlib.js, bmp-js e is-url (MIT), ieee754 (BSD-3), e idb-keyval y wasm-feature-detect (Apache 2.0). Los textos completos se publican con la app, en [public/licencias.txt](public/licencias.txt).
+
+## Letras de la web de presentación
+
+[Geist](https://github.com/vercel/geist-font) e [Instrument Serif](https://github.com/Instrument/instrument-serif), con licencia SIL Open Font License 1.1. El texto está en [public/landing/letras/OFL.txt](public/landing/letras/OFL.txt).

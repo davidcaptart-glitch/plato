@@ -26,6 +26,8 @@ self.addEventListener('activate', (e) =>
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return;
+  // La web de presentación va aparte: siempre de la red.
+  if (url.pathname.startsWith(`${new URL(self.registration.scope).pathname}landing`)) return;
   if (url.pathname.startsWith(`${new URL(self.registration.scope).pathname}ocr/`)) {
     e.respondWith((async () => {
       const cache = await caches.open(OCR);

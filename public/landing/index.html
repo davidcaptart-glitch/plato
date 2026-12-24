@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Igual que la app: nada de otros sitios -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Plato · Come según lo que entrenas</title>
+<meta name="description" content="Plato calcula cuánto comer cada día según lo que entrenas y te explica cada número. Gratis, sin cuenta y sin conexión.">
+<meta name="theme-color" content="#F1F4F0">
+<link rel="canonical" href="https://davidcaptart-glitch.github.io/plato/landing/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://davidcaptart-glitch.github.io/plato/landing/">
+<meta property="og:title" content="Plato · Come según lo que entrenas">
+<meta property="og:description" content="Cuánto comer cada día, con cada número explicado. Gratis, sin cuenta y sin conexión.">
+<meta property="og:image" content="https://davidcaptart-glitch.github.io/plato/landing/img/compartir.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/plato.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="preload" href="letras/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="landing.css">
+</head>
+<body class="no-js">
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#">Plato</a>
+    <nav aria-label="Secciones">
+      <a class="lnk" href="#que-hace">Qué hace</a>
+      <a class="lnk" href="#por-dentro">Por dentro</a>
+      <a class="lnk" href="#como">Cómo funciona</a>
+      <a class="lnk" href="#preguntas">Preguntas</a>
+      <a class="btn small" href="#instalar">Descargar</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="wrap hero">
+  <div>
+    <span class="veb">Tu comida, según tu entreno</span>
+    <h1>Come lo que pide <em class="s">tu día.</em></h1>
+    <p class="lead">Plato calcula cuánto comer hoy según lo que entrenas. La proteína se mantiene, los hidratos suben cuando corres y cada número viene explicado.</p>
+    <div class="ctas">
+      <a class="btn" href="#instalar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Descargar Plato</a>
+      <a class="btn ghost" href="../">Probarla en el navegador</a>
+    </div>
+    <div class="chips">
+      <span class="chip"><i></i>Gratis</span>
+      <span class="chip"><i></i>Sin cuenta ni registro</span>
+      <span class="chip"><i></i>Funciona sin conexión</span>
+    </div>
+  </div>
+  <div>
+    <div class="stage">
+      <div class="float f1" aria-hidden="true"><span class="ico">🏃</span><div>Hoy corres<small>Suben los hidratos</small></div></div>
+      <div class="float f2" aria-hidden="true"><span class="ico">🥚</span><div>Proteína<small>Igual todos los días</small></div></div>
+      <div class="float f3" aria-hidden="true"><span class="ico">🍽️</span><div>¿Qué ceno?<small>Con lo que te queda</small></div></div>
+      <div class="phone"><div class="screen"><div class="notch"></div>
+        <img src="img/hoy.webp" width="720" height="1460" alt="Pantalla Hoy de Plato: calorías, proteína, hidratos y grasa del día, con lo que ya se ha comido" fetchpriority="high">
+      </div></div>
+    </div>
+    <p class="ejem">Pantallas reales con una persona de ejemplo. Tus cifras dependerán de tu cuerpo, tu objetivo y lo que entrenes.</p>
+  </div>
+</div>
+
+<section class="blk" id="que-hace">
+  <div class="wrap">
+    <div class="shead rv">
+      <span class="veb">Qué hace</span>
+      <h2>Menos cuentas, <em class="s">mejor comida.</em></h2>
+      <p>Un día de descanso no pide lo mismo que una tirada larga. Plato hace la cuenta y tú decides qué poner en el plato.</p>
+    </div>
+    <div class="grid">
+      <article class="card wide rv"><div class="ico">🏃</div><div><h3>Un objetivo distinto cada día</h3><p>Le dices qué entrenas cada día de la semana y él calcula calorías, proteína, hidratos y grasa. Si hoy cambias los 8 km por descanso, el objetivo cambia contigo, y te enseña de dónde sale.</p></div></article>
+      <article class="card rv"><div class="ico">✍️</div><h3>Apunta con una frase</h3><p>«Dos huevos, arroz y una manzana». Plato lo separa, pone los gramos y tú lo corriges antes de guardar.</p></article>
+      <article class="card warn rv"><div class="ico">📷</div><h3>Código de barras o etiqueta</h3><p>Escanea el código, o haz una foto a la tabla nutricional y rellena los valores. La foto se lee en el móvil.</p></article>
+      <article class="card kid rv"><div class="ico">💬</div><h3>Pregúntale</h3><p>«¿Cuánta proteína me falta?», «¿qué ceno?». Responde con tus datos, y si propone un cambio, tú decides.</p></article>
+      <article class="card ok rv"><div class="ico">⚖️</div><h3>Se ajusta a tu cuerpo</h3><p>Compara tu peso con lo que comes durante semanas. Si algo no va como buscas, propone un cambio pequeño y te lo explica.</p></article>
+      <article class="card warn rv"><div class="ico">🥜</div><h3>Alergias a la vista</h3><p>Avisa si un alimento lleva lo que evitas, si puede tener trazas y también cuando no lo sabe.</p></article>
+      <article class="card wide rv"><div class="ico">🤝</div><div><h3>Se entiende con tus otras apps</h3><p>Recibe tus carreras de <a href="../../zancada/">Zancada</a> y tu fuerza de <a href="../../dominada/">Dominada</a>, y pide a <a href="../../taper/landing/">Táper</a> un menú que cumpla con lo que necesitas. También lee las actividades que exportas de Garmin. Es opcional: Plato funciona solo.</p></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="por-dentro" style="padding-top:24px">
+  <div class="wrap">
+    <div class="shead rv">
+      <span class="veb">Por dentro</span>
+      <h2>Así se ve <em class="s">un día normal.</em></h2>
+    </div>
+    <div class="pantallas" tabindex="0" role="group" aria-label="Pantallas de Plato">
+      <figure class="rv"><div class="marco"><img src="img/porque.webp" width="720" height="1460" loading="lazy" alt="Desglose del objetivo del día: gasto base, running y objetivo, con el total"></div><figcaption><b>Sabes por qué</b>Cada caloría del objetivo tiene su explicación.</figcaption></figure>
+      <figure class="rv"><div class="marco"><img src="img/frase.webp" width="720" height="1460" loading="lazy" alt="Una frase escrita y los alimentos que Plato ha reconocido, con sus gramos"></div><figcaption><b>Apuntas en segundos</b>Escribes o dictas. Corriges y listo.</figcaption></figure>
+      <figure class="rv"><div class="marco"><img src="img/preguntar.webp" width="720" height="1460" loading="lazy" alt="Pregunta «¿Qué ceno?» con ideas de cena y sus gramos"></div><figcaption><b>Preguntas y decides</b>Ideas con los gramos que te encajan hoy.</figcaption></figure>
+      <figure class="rv"><div class="marco"><img src="img/progreso.webp" width="720" height="1460" loading="lazy" alt="Progreso: revisión de las últimas semanas con el peso y lo comido"></div><figcaption><b>Ves si funciona</b>Peso, comida y constancia, semana a semana.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="como" style="padding-top:24px">
+  <div class="wrap">
+    <div class="shead rv"><span class="veb">Cómo funciona</span><h2>Tres pasos y <em class="s">a la mesa.</em></h2></div>
+    <div class="steps">
+      <div class="step rv"><h3>Cuéntale lo básico</h3><p>Tu cuerpo, qué buscas, qué entrenas cada día y lo que no comes. Un par de minutos.</p></div>
+      <div class="step rv"><h3>Mira lo de hoy</h3><p>Al abrirla ves cuánto te toca y cuánto te queda. Si cambias el entreno, cambia al momento.</p></div>
+      <div class="step rv"><h3>Apunta y sigue</h3><p>Registra lo que comes y pésate de vez en cuando. Con unas semanas de datos, Plato te dice si vas bien.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="blk" style="padding-top:24px">
+  <div class="wrap">
+    <div class="band rv">
+      <div>
+        <h2>Lo que comes se queda <em>en tu móvil.</em></h2>
+        <p>Tu peso, tus comidas y tus fotos de etiquetas no se envían a nadie. Solo hay una excepción: al buscar un producto, el texto o el código de barras se consulta en Open Food Facts, una base de datos libre.</p>
+        <ul><li>Sin registro</li><li>Sin anuncios</li><li>Sin estadísticas de uso</li><li>Copia de seguridad cuando quieras</li></ul>
+      </div>
+      <img class="band-ico" src="../icons/plato.svg" width="200" height="200" alt="" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="instalar">
+  <div class="wrap install">
+    <div class="ibox rv">
+      <span class="veb">Descargar</span>
+      <h2>Lleva Plato <em class="s">en el bolsillo.</em></h2>
+      <p class="muted">Se instala desde el navegador, sin pasar por ninguna tienda de apps. Tiene su icono en la pantalla de inicio y se actualiza sola.</p>
+      <div class="ctas">
+        <button class="btn" id="installBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Instalar Plato</button>
+        <a class="btn" id="openBtn" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>Abrir Plato</a>
+      </div>
+      <p class="done" id="installed" role="status" hidden>✓ Plato ya está instalada. Búscala en tu pantalla de inicio.</p>
+    </div>
+    <div class="ibox rv">
+      <div class="seg" role="tablist" aria-label="Tu dispositivo">
+        <button type="button" role="tab" id="t-android" aria-controls="p-android" aria-selected="true">Android</button>
+        <button type="button" role="tab" id="t-iphone" aria-controls="p-iphone" aria-selected="false">iPhone</button>
+        <button type="button" role="tab" id="t-pc" aria-controls="p-pc" aria-selected="false">Ordenador</button>
+      </div>
+      <div class="pane" role="tabpanel" id="p-android" aria-labelledby="t-android"><ol>
+        <li><span>Abre <a href="../">Plato</a> en <b>Chrome</b>.</span></li>
+        <li><span>Toca el menú <span class="kbd">⋮</span> de arriba a la derecha.</span></li>
+        <li><span>Elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</span></li>
+        <li><span>Listo: ábrela desde su icono verde.</span></li>
+      </ol></div>
+      <div class="pane" role="tabpanel" id="p-iphone" aria-labelledby="t-iphone" hidden><ol>
+        <li><span>Abre <a href="../">Plato</a> en <b>Safari</b>, sin rellenar nada todavía.</span></li>
+        <li><span>Toca el botón <b>Compartir</b> <span class="kbd">⬆︎</span>.</span></li>
+        <li><span>Baja y elige <b>Añadir a pantalla de inicio</b>.</span></li>
+        <li><span>Ábrela desde su icono y configúrala ahí: Safari y la app instalada guardan los datos por separado.</span></li>
+      </ol></div>
+      <div class="pane" role="tabpanel" id="p-pc" aria-labelledby="t-pc" hidden><div class="qr">
+        <img src="qr.svg" alt="Código QR para abrir Plato en el móvil" width="140" height="140">
+        <p class="muted">Plato está pensada para el móvil: <b style="color:var(--ink)">escanea el código con la cámara</b> y sigue los pasos de Android o iPhone. También puedes <a href="../">probarla aquí</a>.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="preguntas" style="padding-top:24px">
+  <div class="wrap">
+    <div class="shead rv"><span class="veb">Preguntas</span><h2>Lo que <em class="s">suele preguntarse.</em></h2></div>
+    <div class="faq">
+      <details><summary>¿Cuánto cuesta?</summary><p>Nada. Es gratis, sin suscripciones ni compras dentro, y su <a href="https://github.com/davidcaptart-glitch/plato">código es abierto</a>.</p></details>
+      <details><summary>¿Me sirve si no corro?</summary><p>Sí. También cuenta la fuerza, y si no entrenas calcula tu día sin ejercicio. Donde más se nota es si corres, porque los hidratos cambian con cada salida.</p></details>
+      <details><summary>¿Por qué no está en Google Play o en la App Store?</summary><p>Es una aplicación web: se instala desde el navegador, con su icono y a pantalla completa, y funciona sin conexión.</p></details>
+      <details><summary>¿Dónde se guardan mis datos?</summary><p>En tu móvil. Si borras los datos del navegador o lo pierdes, se pierden. En Ajustes puedes guardar una copia en un archivo y recuperarla en otro teléfono.</p></details>
+      <details><summary>¿Usa inteligencia artificial?</summary><p>No. «Pregunta a Plato» funciona con reglas y con los mismos cálculos del resto de la app. No es una conversación libre: si no entiende algo, lo dice y te enseña qué puedes preguntar.</p></details>
+      <details><summary>¿Es segura para cualquiera?</summary><p>Da orientación general para adultos sanos y tiene mínimos de calorías. No sustituye a un médico ni a un dietista. Si tienes una enfermedad, estás embarazada, tomas medicación o has tenido un trastorno alimentario, consúltalo antes. Con alergias, mira siempre la etiqueta.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <a class="logo" href="#" style="font-size:1.15rem;color:inherit">Plato</a>
+  <span><a href="https://github.com/davidcaptart-glitch/plato">Código</a> · <a href="../licencias.txt">Licencias</a></span>
+  <a href="../">Abrir la app →</a>
+</div></footer>
+<script type="module" src="landing.js"></script>
+</body>
+</html>

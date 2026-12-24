@@ -57,6 +57,8 @@ function serviceWorker(): Plugin {
       }
       const publico = path.join(root, 'public');
       for (const ruta of listar(publico).sort()) {
+        // La web de presentación no forma parte de la app: ni se guarda ni cambia su versión.
+        if (path.relative(publico, ruta).startsWith('landing')) continue;
         hash.update(readFileSync(ruta));
         archivos.push(`./${path.relative(publico, ruta).split(path.sep).join('/')}`);
       }

@@ -5,6 +5,7 @@ import { cargaPedida, EJEMPLOS, NO_ENTIENDO, reconoce, responder } from '@/asist
 import { avisoAlergenos, type Alergeno } from '@/data/alergenos';
 import { GENERICOS } from '@/data/genericos';
 import { cargaDe, objetivoDe, SIN_CARGA } from '@/plan/calculo';
+import type { Menu } from '@/suite/taper';
 import { datosPrueba, entrada, HOY } from './datosAsistente';
 import frases from './frases-asistente.json';
 
@@ -136,6 +137,11 @@ describe('ideas', () => {
       expect(food.name).not.toMatch(/Merluza|Salmón|Bacalao|Atún|Gambas|cerdo/);
       expect(['contiene', 'trazas', 'desconocido']).not.toContain(avisoAlergenos(['gluten', 'lacteos'], [food])?.nivel);
     }
+  });
+  it('avisa si el plato de Táper lleva algo excluido', () => {
+    const menu = (excluidos: string[]) => ({ datos: { orden: '', compra: [], dias: [{ fecha: HOY, platos: [{ momento: 'cena', receta: 'x', nombre: 'Lasaña', taper: false, raciones: 1, kcal: 700, proteina_g: 40, hidratos_g: 70, grasa_g: 25, coste_eur: 2, excluidos }] }] } }) as unknown as Menu;
+    expect(todo('¿qué ceno?', datosPrueba({}, { menu: menu(['lácteos']) }))).toMatch(/Lasaña.*Ojo: ese plato lleva algo que no comes \(lácteos\)/);
+    expect(todo('¿qué ceno?', datosPrueba({}, { menu: menu([]) }))).not.toContain('Ojo');
   });
   it('sin hueco no propone comida', () => {
     const lleno = datosPrueba({}, { entradas: [entrada(HOY, 'lunch', 'Aceite de oliva', 300)] });

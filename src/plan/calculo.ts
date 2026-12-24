@@ -51,6 +51,14 @@ const GRASA_MAX_PCT = 0.35;
 /** A partir de esta distancia, un día cuenta como duro aunque el ritmo sea suave. */
 const KM_LARGO = 15;
 const FACTOR_FUERZA = { suave: 0.8, media: 1, dura: 1.2 } as const;
+/**
+ * Veces que se multiplica el gasto en reposo (MET), del Compendio de actividades físicas 2024.
+ * Saco: 15110 y 15113. La sombra y los pies no tienen valor propio: se usan los de la calistenia
+ * (02024 y 02022) y, si es dura, el del saco general. Son estimaciones prudentes.
+ */
+const MET_BOXEO = { saco: { suave: 5.8, media: 5.8, dura: 7 }, sombra: { suave: 2.8, media: 3.8, dura: 5.8 }, pies: { suave: 2.8, media: 3.8, dura: 5.8 } } as const;
+/** Desde estos minutos, y si no es suave, el boxeo pide hidratos como una carrera suave. */
+const MIN_BOXEO_LARGO = 40;
 
 export const SIN_CARGA: Carga = { running: null, fuerza: null };
 export const semanaVacia = (): Carga[] => Array.from({ length: 7 }, () => ({ ...SIN_CARGA }));
@@ -58,7 +66,7 @@ export const semanaVacia = (): Carga[] => Array.from({ length: 7 }, () => ({ ...
 export type TipoDia = 'descanso' | 'fuerza' | 'suave' | 'duro';
 
 export interface Paso {
-  clave: 'base' | 'running' | 'fuerza' | 'objetivo' | 'ajuste' | 'minimo';
+  clave: 'base' | 'running' | 'fuerza' | 'boxeo' | 'objetivo' | 'ajuste' | 'minimo';
   kcal: number;
   texto: string;
 }
@@ -95,7 +103,8 @@ export function metabolismoBasal(p: Pick<Perfil, 'sexo' | 'alturaCm'>, pesoKg: n
 
 export function tipoDia(c: Carga): TipoDia {
   if (c.running) return c.running.tipo !== 'suave' || c.running.km >= KM_LARGO ? 'duro' : 'suave';
-  return c.fuerza ? 'fuerza' : 'descanso';
+  if (c.boxeo && c.boxeo.intensidad !== 'suave' && c.boxeo.minutos >= MIN_BOXEO_LARGO) return 'suave';
+  return c.fuerza || c.boxeo ? 'fuerza' : 'descanso';
 }
 
 /** 0 = lunes … 6 = domingo, a partir de AAAA-MM-DD. */
@@ -131,7 +140,7 @@ export function objetivoDelDia(perfil: Perfil, carga: Carga, pesoKg: number, dia
     texto: `Tu cuerpo en reposo (${Math.round(basal)} kcal) × ${es(g.factorVida, 2)} por la vida diaria, sin contar el ejercicio`,
   }];
 
-  const { running, fuerza } = carga;
+  const { running, fuerza, boxeo } = carga;
   if (running) {
     const reloj = running.kcalReloj && running.kcalReloj > 0 ? running.kcalReloj : 0;
     pasos.push({
@@ -145,6 +154,14 @@ export function objetivoDelDia(perfil: Perfil, carga: Carga, pesoKg: number, dia
       clave: 'fuerza',
       kcal: r10(fuerza.minutos * g.kcalMinFuerza * FACTOR_FUERZA[fuerza.intensidad]),
       texto: `${fuerza.minutos} min de fuerza, intensidad ${fuerza.intensidad}`,
+    });
+  }
+  if (boxeo) {
+    // Se resta 1 porque el gasto en reposo ya está en la base.
+    pasos.push({
+      clave: 'boxeo',
+      kcal: r10(boxeo.kcalReloj || ((MET_BOXEO[boxeo.tipo][boxeo.intensidad] - 1) * pesoKg * boxeo.minutos) / 60),
+      texto: boxeo.kcalReloj ? 'Gasto que marca tu reloj' : `${boxeo.minutos} min de ${boxeo.tipo}, intensidad ${boxeo.intensidad}. Es una estimación`,
     });
   }
 
@@ -252,7 +269,9 @@ const entre = (v: unknown, [min, max]: readonly [number, number], def: number) =
 };
 
 export function normalizarCarga(v: unknown): Carga {
-  const { running: r, fuerza: f } = objeto(v);
+  const { running: r, fuerza: f, boxeo: b } = objeto(v);
+  const minBoxeo = entre(b?.minutos, RANGOS.minutos, 0);
+  const relojBoxeo = entre(b?.kcalReloj, [0, 10000], 0);
   const km = entre(r?.km, RANGOS.km, 0);
   const minutos = entre(f?.minutos, RANGOS.minutos, 0);
   const kcalReloj = entre(r?.kcalReloj, [0, 10000], 0);
@@ -261,6 +280,10 @@ export function normalizarCarga(v: unknown): Carga {
       ? { tipo: ['suave', 'duro', 'larga'].includes(r.tipo) ? r.tipo : 'suave', km, ...(kcalReloj > 0 ? { kcalReloj } : {}) }
       : null,
     fuerza: f && minutos > 0 ? { minutos, intensidad: ['suave', 'media', 'dura'].includes(f.intensidad) ? f.intensidad : 'media' } : null,
+    ...(b && minBoxeo > 0 ? { boxeo: {
+      tipo: ['sombra', 'pies', 'saco'].includes(b.tipo) ? b.tipo : 'sombra', minutos: minBoxeo, intensidad: ['suave', 'media', 'dura'].includes(b.intensidad) ? b.intensidad : 'media',
+      ...(relojBoxeo > 0 ? { kcalReloj: relojBoxeo } : {}),
+    } } : {}),
   };
 }
 

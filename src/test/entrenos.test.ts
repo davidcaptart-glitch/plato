@@ -69,6 +69,32 @@ describe('entrenos de Dominada y Zancada', () => {
   });
 });
 
+describe('boxeo de Box-E', () => {
+  const box = { id: 'x', fecha: '2026-12-21', estado: 'realizada', tipo: 'saco', minutos: 24, minutosTrabajo: 15, asaltos: 5, intensidad: 'dura' };
+  const boxe = (...datos: object[]) => leerEntrenos({ esquema: 'boxe.carga.v1', datos })!;
+  it('se suma al día sin tocar la carrera ni la fuerza', () => {
+    const [p] = proponer(planDe(), boxe({ ...box, fecha: '2026-12-22' }), HOY);
+    expect(p.despues).toEqual({ running: { tipo: 'duro', km: 8 }, fuerza: null, boxeo: { tipo: 'saco', minutos: 24, intensidad: 'dura' } });
+    const si = normalizarPlan(responder(planDe(), [p], true), HOY);
+    expect(si.dias['2026-12-22'].boxeo?.minutos).toBe(24);
+    expect(proponer(si, boxe({ ...box, fecha: '2026-12-22' }), HOY)).toEqual([]);
+  });
+  it('dos sesiones del día suman, y manda el tipo más largo', () => {
+    const [p] = proponer(planDe(), boxe(box, { ...box, id: 'y', tipo: 'pies', minutos: 30, intensidad: 'suave' }), HOY);
+    expect(p.despues.boxeo).toEqual({ tipo: 'pies', minutos: 54, intensidad: 'dura' });
+  });
+  it('ignora lo que no entiende', () => {
+    expect(boxe({ ...box, tipo: 'karate' }, { ...box, minutos: 0 }, { ...box, minutos: 'x' }, { ...box, fecha: 'ayer' }, { ...box, tipo: 'descanso' })).toEqual([]);
+    expect(boxe({ ...box, tipo: 'mixta', intensidad: 'bestia' })[0].boxeo).toEqual({ tipo: 'sombra', minutos: 24, intensidad: 'media' });
+  });
+  it('si el reloj trae el mismo entreno, no se cuenta dos veces', () => {
+    const { entrenos, otros } = leerGarmin('Activity Type,Date,Distance,Calories,Time\nBoxing,2026-12-21 19:00:00,0,260,00:26:00\nKickboxing,2026-12-20 19:00:00,0,0,00:40:00')!;
+    expect(otros).toBe(0);
+    const ps = proponer(planDe(), [...boxe(box), ...entrenos], HOY);
+    expect(ps.map((p) => p.despues.boxeo)).toEqual([{ tipo: 'sombra', minutos: 40, intensidad: 'media' }, { tipo: 'saco', minutos: 26, intensidad: 'dura', kcalReloj: 260 }]);
+  });
+});
+
 describe('CSV de Garmin', () => {
   const cab = 'Activity Type,Date,Favorite,Title,Distance,Calories,Time,Avg HR';
   it('lee running y fuerza, y cuenta lo demás', () => {

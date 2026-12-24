@@ -6,8 +6,9 @@ Cada app funciona sola. Si hay varias en el mismo móvil, **Plato las coordina**
 Zancada ──carreras──▶         ──orden──▶ Táper
                       Plato
 Dominada ──fuerza───▶         ◀──menú───
+Box-E ─────boxeo────▶
    ▲                    │
-   └── semana común ────┴──▶ Zancada
+   └── semana común ────┴──▶ Dominada, Zancada y Box-E
 ```
 
 Las demás solo hablan con Plato, nunca entre ellas. Plato junta los entrenos, detecta si chocan, les devuelve una semana común y pide a Táper el menú que toca.
@@ -16,9 +17,10 @@ Las demás solo hablan con Plato, nunca entre ellas. Plato junta los entrenos, d
 |---|---|---|---|
 | `plato.orden.v1` | Plato | Táper | Hecho (Plato 0.3, Táper v124) |
 | `taper.menu.v1` | Táper | Plato | Hecho (Táper v124, Plato 0.3) |
-| `plato.semana.v1` | Plato | Dominada y Zancada | Hecho (Plato 0.5, Dominada 6, Zancada 4) |
+| `plato.semana.v1` | Plato | Dominada, Zancada y Box-E | Hecho (Plato 0.5, Dominada 6, Zancada 4, Box-E 4) |
 | `dominada.carga.v1` | Dominada | Plato | Hecho (Dominada 6) |
 | `zancada.carga.v1` | Zancada | Plato | Hecho (Zancada 4) |
+| `boxe.carga.v1` | Box-E | Plato | Hecho (Box-E 4, Plato 2.1) |
 | `objetivo.meta.v1` | Objetivo | Plato | Propuesta: la app Objetivo aún no existe |
 
 ## Reglas
@@ -108,12 +110,36 @@ Plato compara con el plan y propone el cambio en **Consulta › Entrenos por rev
 
 Los días previstos de descanso también van (`tipo: "descanso"`): así, si una sesión se mueve de día, el antiguo se corrige.
 
+## `boxe.carga.v1`: qué he boxeado
+
+Una entrada por sesión hecha, de los últimos 28 días. Box-E aún no tiene calendario, así que no manda sesiones previstas. Nunca envía las molestias.
+
+| Campo | Significado |
+|---|---|
+| `id`, `fecha`, `estado` | `estado` es `realizada` |
+| `tipo` | `sombra`, `pies` o `saco`. `mixta` se admite y cuenta como sombra |
+| `minutos` | De principio a fin, con descansos |
+| `minutosTrabajo`, `asaltos` | Solo informativos |
+| `intensidad` | `suave`, `media` o `dura`: lo que la persona dijo al acabar o, si no dijo nada, la de los asaltos |
+| `kcalReloj` | Opcional. Si viene, sustituye al cálculo |
+
+**Gasto:** `(MET − 1) × peso × minutos ÷ 60`. Se resta 1 porque el reposo ya está en el gasto base. Los MET son del [Compendio de actividades físicas 2024](https://pacompendium.com/sports/):
+
+| | Suave | Media | Dura |
+|---|---|---|---|
+| Saco | 5,8 (15110) | 5,8 (15110) | 7,0 (15113) |
+| Sombra y pies | 2,8 (02024) | 3,8 (02022) | 5,8 (15110) |
+
+La sombra y el trabajo de pies no tienen valor propio en el Compendio. Se usan los de la calistenia ligera y moderada, que es una decisión de Plato, prudente a propósito.
+
+**Hidratos:** desde 40 minutos y sin ser suave, el día cuenta como `suave` (igual que una carrera suave). Si no, como `fuerza`. Táper recibe los mismos tipos de día de siempre.
+
 ## Garmin
 
 Plato no se conecta a Garmin. Lee la lista de actividades que exporta Garmin Connect en CSV, dentro del móvil:
 
 - Columnas: tipo, fecha, distancia, calorías y tiempo, en inglés o español.
-- Running: km y kcal. Fuerza: minutos. Los demás deportes se cuentan y se avisa, pero no suman.
+- Running: km y kcal. Fuerza: minutos. Boxeo: minutos y kcal. Los demás deportes se cuentan y se avisa, pero no suman.
 - La distancia se toma en km. El archivo no indica la unidad.
 - Las kcal son las del reloj, tal cual. Pueden incluir algo del gasto en reposo.
 - Si el mismo entreno llega también de otra app, mandan los números de Garmin y se conserva la intensidad de la otra.
@@ -138,6 +164,7 @@ No lleva peso, calorías ni el motivo. Sustituye a `plato.energia.v1`, que solo 
 
 - **Dominada,** si toca pierna con `evita_pierna`, ofrece dejarla para otro día. Al aceptar, en cuerpo completo quita la pierna de hoy; en la rotación de 4 o más días hace la sesión siguiente y pierna queda pendiente. No lo ofrece si hace más de 8 días que no entrenas pierna.
 - **Dominada,** con `deficit`, progresa con más calma: «Fácil» suma como «En plan» y la descarga llega una sesión antes.
+- **Box-E** enseña un consejo en Hoy si hay carrera dura o larga, hoy o mañana, o pierna fuerte reciente. No cambia ningún entreno.
 - **Zancada** avisa si hoy tocan series o tirada larga y ayer hubo `pierna_dura`. Solo aconseja: su plan no cambia.
 
 La carrera manda sobre la pierna porque el plan de Zancada tiene fecha y el de Dominada se puede mover.

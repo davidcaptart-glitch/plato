@@ -17,7 +17,7 @@ import type { Carga, Plan } from '@/plan/tipos';
 import type { Sobre } from '@/suite/buzon';
 import { ATRAS, leerEntrenos, leerGarmin, responder, type Entreno, type Origen, type Propuesta } from '@/suite/entrenos';
 
-const APP: Record<Origen, string> = { dominada: 'Dominada', zancada: 'Zancada', garmin: 'Garmin' };
+const APP: Record<Origen, string> = { dominada: 'Dominada', zancada: 'Zancada', boxe: 'Box-E', garmin: 'Garmin' };
 const nombreDia = (d: DayKey, hoy: DayKey) => {
   const s = relativeDayLabel(d, hoy) ?? dayNoon(d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' });
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -26,6 +26,7 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 const texto = (c: Carga) => [
   c.running && textoCarga({ running: c.running, fuerza: null }) + (c.running.kcalReloj && c.running.km > 0 ? ` (${c.running.kcalReloj} kcal del reloj)` : ''),
   c.fuerza && `${textoCarga({ running: null, fuerza: c.fuerza })}, intensidad ${c.fuerza.intensidad}`,
+  c.boxeo && `${textoCarga({ running: null, fuerza: null, boxeo: c.boxeo })} (${c.boxeo.tipo}), intensidad ${c.boxeo.intensidad}` + (c.boxeo.kcalReloj ? ` (${c.boxeo.kcalReloj} kcal del reloj)` : ''),
 ].filter(Boolean).join(' + ') || 'Descanso';
 
 export default function EntrenosPage() {
@@ -71,7 +72,7 @@ export default function EntrenosPage() {
       try { sobre = JSON.parse(t); } catch { /* será un CSV */ }
       if (sobre) {
         const es = leerEntrenos(sobre);
-        if (!es) return setAviso('Ese archivo no es de entrenos de Dominada ni de Zancada.');
+        if (!es) return setAviso('Ese archivo no es de entrenos de Dominada, Zancada ni Box-E.');
         await recibirSobre(sobre as Sobre<unknown>);
         return setAviso(`Leídos ${plural(es.length, 'entreno', 'entrenos')}. Los que cambian algo están arriba.`);
       }
@@ -81,7 +82,7 @@ export default function EntrenosPage() {
       setGarmin(recientes);
       const viejos = g.entrenos.length - recientes.length;
       setAviso([
-        recientes.length ? `Leídos ${plural(recientes.length, 'entreno', 'entrenos')} de las últimas tres semanas. Los que cambian algo están arriba.` : 'No hay running ni fuerza de las últimas tres semanas.',
+        recientes.length ? `Leídos ${plural(recientes.length, 'entreno', 'entrenos')} de las últimas tres semanas. Los que cambian algo están arriba.` : 'No hay running, fuerza ni boxeo de las últimas tres semanas.',
         viejos && `${plural(viejos, 'es más antiguo y ya no cambia', 'son más antiguos y ya no cambian')} tu plan.`,
         g.otros && `${plural(g.otros, 'actividad es', 'actividades son')} de otro deporte, que Plato aún no cuenta.`,
         g.dudosas && `En ${plural(g.dudosas, 'actividad', 'actividades')} faltan datos o no entiendo la fecha.`,
@@ -129,14 +130,14 @@ export default function EntrenosPage() {
           <li>Abre la lista de todas las actividades y elige «Exportar CSV».</li>
           <li>Abre aquí ese archivo.</li>
         </ol>
-        <p className="mt-2 text-sm text-muted-foreground">Uso los kilómetros, las kcal del reloj y los minutos de fuerza. La distancia tiene que estar en kilómetros. Garmin no dice si fue suave o duro: mantengo lo que tenías y puedes cambiarlo en Mi plan.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Uso los kilómetros, las kcal del reloj y los minutos de fuerza y boxeo. La distancia tiene que estar en kilómetros. Garmin no dice si fue suave o duro: mantengo lo que tenías y puedes cambiarlo en Mi plan.</p>
         <input ref={input} type="file" accept=".csv,.json,text/csv,text/comma-separated-values,application/vnd.ms-excel,application/json" className="hidden" aria-label="Archivo de entrenos" onChange={(e) => { void abrir(e.target.files?.[0]); e.target.value = ''; }} />
         <Button variant="outline" className="mt-3 h-11" onClick={() => input.current?.click()}><FileUp /> Abrir archivo</Button>
         <p role="status" className="mt-2 text-sm empty:hidden">{aviso}</p>
       </Tarjeta>
 
-      <Tarjeta titulo="Dominada y Zancada">
-        <p className="text-sm">{c?.llegan.length ? `Recibo tus entrenos de ${c.llegan.map((o) => APP[o]).join(' y ')}.` : 'Aún no ha llegado nada. Abre Dominada o Zancada en este navegador y vuelve aquí.'}</p>
+      <Tarjeta titulo="Tus apps de entreno">
+        <p className="text-sm">{c?.llegan.length ? `Recibo tus entrenos de ${c.llegan.map((o) => APP[o]).join(', ').replace(/, ([^,]*)$/, ' y $1')}.` : 'Aún no ha llegado nada. Abre Dominada, Zancada o Box-E en este navegador y vuelve aquí.'}</p>
         <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3">
           <input type="checkbox" className="h-5 w-5 flex-none accent-primary" checked={plan?.entrenosSolos ?? false} onChange={(e) => { const si = e.target.checked; cambiarPlan((p) => ({ ...p, entrenosSolos: si })); }} />
           <span className="text-sm">Cambiar mi plan sin preguntarme cuando me envíen algo</span>

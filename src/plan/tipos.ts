@@ -21,9 +21,20 @@ export interface Fuerza {
   intensidad: Intensidad;
 }
 
+export type TipoBoxeo = 'sombra' | 'pies' | 'saco';
+export interface Boxeo {
+  tipo: TipoBoxeo;
+  /** De principio a fin, con los descansos entre asaltos. */
+  minutos: number;
+  intensidad: Intensidad;
+  kcalReloj?: number;
+}
+
 export interface Carga {
   running: Running | null;
   fuerza: Fuerza | null;
+  /** Solo está si ese día se boxea. */
+  boxeo?: Boxeo;
 }
 
 /** Todo lo que se puede regular en Ajustes. */
@@ -114,7 +125,7 @@ export interface Plan {
   favoritos: string[];
   /** Entrenos de otras apps ya respondidos (ver suite/entrenos.ts). Empiezan por su fecha. */
   entrenosVistos: string[];
-  /** Aplicar sin preguntar lo que llegue de Dominada y Zancada. */
+  /** Aplicar sin preguntar lo que llegue de las apps de entreno. */
   entrenosSolos: boolean;
   /** Comidas de Táper ya pasadas al diario, como «fecha|momento». */
   comidosVistos: string[];

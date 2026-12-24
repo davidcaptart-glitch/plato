@@ -4,7 +4,7 @@ Qué comer cada día según lo que entrenas: calorías, proteína, hidratos, gra
 
 **Abrir:** https://davidcaptart-glitch.github.io/plato/
 
-Forma parte de una futura suite (Objetivo, Zancada, Dominada, Plato, Táper), pero funciona sola.
+Forma parte de una futura suite (Objetivo, Zancada, Dominada, Box-E, Plato, Táper), pero funciona sola.
 
 > Plato da orientación general para adultos sanos. No sustituye a un médico ni a un dietista.
 
@@ -94,7 +94,7 @@ Plato manda qué necesitas y [Táper](https://davidcaptart-glitch.github.io/tape
 
 ### Entrenos de otras apps
 
-En **Consulta › Tu semana de entrenos**, o en **Ajustes › Traer entrenos de Garmin y otras apps**. Dominada y Zancada mandan también tus marcas y tiempos, para la revisión. La lógica está en [src/suite/entrenos.ts](src/suite/entrenos.ts) y el formato, en [docs/contrato-suite.md](docs/contrato-suite.md).
+En **Consulta › Tu semana de entrenos**, o en **Ajustes › Traer entrenos de Garmin y otras apps**. Box-E manda tus sesiones de boxeo. Dominada y Zancada mandan también tus marcas y tiempos, para la revisión. La lógica está en [src/suite/entrenos.ts](src/suite/entrenos.ts) y el formato, en [docs/contrato-suite.md](docs/contrato-suite.md).
 
 ## Web de presentación
 
@@ -110,7 +110,7 @@ npm test         # pruebas del cálculo y los datos
 npm run build && npm run e2e   # prueba completa en Chrome
 ```
 
-Si las otras apps están al lado (`../Taper`, `../Dominada`, `../Zancada`, o en `TAPER_DIR`, `DOMINADA_DIR` y `ZANCADA_DIR`), la prueba completa las abre también juntas.
+Si las otras apps están al lado (`../Taper`, `../Dominada`, `../Zancada`, `../Box-E`, o en `TAPER_DIR`, `DOMINADA_DIR`, `ZANCADA_DIR` y `BOXE_DIR`), la prueba completa las abre también juntas.
 
 Al subir a `main`, GitHub Actions pasa los tipos y las pruebas y publica en GitHub Pages.
 

@@ -10,7 +10,7 @@ import { addDays, daysBetween, type DayKey } from '@/lib/dates';
 import { cifra, nutritionFor, sumItems } from '@/lib/nutrition';
 import { conSigno, tendenciaPeso, type Evaluacion, type Pesaje } from '@/plan/ajuste';
 import { AGUA_MAX, litros, metaAgua } from '@/plan/agua';
-import { cargaDe, diaSemana, objetivoDe, RANGOS, SIN_CARGA, type ObjetivoDia } from '@/plan/calculo';
+import { cargaDe, diaSemana, normalizarCarga, objetivoDe, RANGOS, SIN_CARGA, type ObjetivoDia } from '@/plan/calculo';
 import { leerCintura } from '@/plan/cintura';
 import { textoCarga } from '@/plan/textoCarga';
 import type { Carga, Intensidad, Perfil, Plan, TipoRunning } from '@/plan/tipos';
@@ -158,7 +158,7 @@ function elObjetivo(q: Intencion, d: Datos): Respuesta {
   return { texto: [`${cuando} ${dia < d.hoy ? 'te tocaban' : 'te tocan'} ${o.kcal} kcal. ${carga}`], filas: (['protein', 'carbs', 'fat', 'fiber'] as const).map((k) => [NOMBRE[k], con(DE[k]!(o), k)]), ejemplos: [`¿Por qué ${nombreDia(dia, d.hoy)} esas calorías?`] };
 }
 
-const PASO: Record<ObjetivoDia['pasos'][number]['clave'], string> = { base: 'Gasto base', running: 'Running', fuerza: 'Fuerza', objetivo: 'Tu objetivo', ajuste: 'Ajuste por tu peso', minimo: 'Mínimo seguro' };
+const PASO: Record<ObjetivoDia['pasos'][number]['clave'], string> = { base: 'Gasto base', running: 'Running', fuerza: 'Fuerza', boxeo: 'Boxeo', objetivo: 'Tu objetivo', ajuste: 'Ajuste por tu peso', minimo: 'Mínimo seguro' };
 function porque(q: Intencion, d: Datos): Respuesta {
   const dia = q.dia ?? d.hoy;
   // «Más que ayer»: se compara con ese día; si no, con el anterior.
@@ -167,7 +167,7 @@ function porque(q: Intencion, d: Datos): Respuesta {
   const dif = a.kcal - b.kcal;
   const nd = nombreDia(dia, d.hoy);
   const no = nombreDia(otro, d.hoy);
-  const partes = (['base', 'running', 'fuerza', 'objetivo', 'ajuste', 'minimo'] as const).flatMap((k) => {
+  const partes = (['base', 'running', 'fuerza', 'boxeo', 'objetivo', 'ajuste', 'minimo'] as const).flatMap((k) => {
     const x = (a.pasos.find((p) => p.clave === k)?.kcal ?? 0) - (b.pasos.find((p) => p.clave === k)?.kcal ?? 0);
     return Math.abs(x) >= 10 ? [`${PASO[k].toLowerCase()} (${conSigno(x, 0)})`] : [];
   });
@@ -394,14 +394,27 @@ export function cargaPedida(texto: string, actual: Carga): Carga | string {
   const t = conCifras(texto);
   const corre = / (corr\w+|carreras?|rodaje|rodar|trot\w+|tiradas?|series|kms?|kilometros?|\d+k|footing|running|run|fartlek|intervalos|maraton) |\d ?(km|k) /.test(t);
   const fuerza = / (fuerza|pesas|gimnasio|gym|dominadas|sentadillas|piernas?|torso|pecho|crossfit|calistenia|musculacion) /.test(t);
-  if (!corre && !fuerza && / (descans\w+|libre|no (voy a |puedo |pienso )?(entren\w+|hacer nada|hago nada)|no puedo|cancela\w*|quita\w*|salto|anula\w*) /.test(t)) return SIN_CARGA;
-  if (!corre && !fuerza) return 'Dime qué entreno es, por ejemplo «mañana corro 8 km» o «el jueves 60 minutos de fuerza».';
+  const boxea = / (boxe(o|ar|ado|amos|e)|boxing|kickboxing) /.test(t);
+  if (!corre && !fuerza && !boxea && / (descans\w+|libre|no (voy a |puedo |pienso )?(entren\w+|hacer nada|hago nada)|no puedo|cancela\w*|quita\w*|salto|anula\w*) /.test(t)) return SIN_CARGA;
+  if (boxea && (corre || fuerza)) return 'Dime los entrenos de uno en uno, por ejemplo «hoy 30 minutos de boxeo».';
+  if (!corre && !fuerza && !boxea) return 'Dime qué entreno es, por ejemplo «mañana corro 8 km» o «el jueves 60 minutos de fuerza».';
   const quita = / (no|quita\w*|cancela\w*|anula\w*|elimina\w*|borra\w*|(me )?salto|saltar\w*|sin|en vez de|en lugar de) ((voy|puedo|pude|la|el|los|las|a|ir|al|he|sesion|de|me|toca|mi|dia) )*/.exec(t);
   // Lo negado es lo que va justo detrás: «no corro, hago fuerza».
   const tras = quita ? t.slice(quita.index + quita[0].length - 1) : '';
   const negada = (re: RegExp) => !!quita && re.test(tras.split(' ').slice(0, 3).join(' ') + ' ');
   const noCorre = corre && negada(/ (corr|carrera|rodaje|tirada|series|trot|salir)/);
   const noFuerza = fuerza && negada(/ (fuerza|pesas|gim|gym|dominadas|piernas?|torso)/);
+  if (boxea) {
+    const { boxeo: b, ...resto } = actual;
+    if (negada(/ (boxe|boxing)/)) return resto;
+    const minutos = Number(/ (\d+) ?(?:min|minutos?)(?= )/.exec(t)?.[1] ?? 0) || Math.round(Number(/ (\d+(?:\.\d+)?) horas? /.exec(t)?.[1] ?? 0) * 60) || b?.minutos;
+    if (!minutos) return '¿Cuántos minutos? Escríbelo todo junto, por ejemplo «hoy 30 minutos de boxeo».';
+    if (minutos > RANGOS.minutos[1]) return `Como mucho, ${RANGOS.minutos[1]} minutos.`;
+    return { ...resto, boxeo: {
+      tipo: / saco /.test(t) ? 'saco' : / pies /.test(t) ? 'pies' : / sombra /.test(t) ? 'sombra' : b?.tipo ?? 'sombra', minutos,
+      intensidad: / (dur[ao]s?|fuertes?|intens[ao]s?|a tope) /.test(t) ? 'dura' : / (suaves?|liger[ao]s?|tranquil\w+) /.test(t) ? 'suave' : b?.intensidad ?? 'media',
+    } };
+  }
   let { running, fuerza: f } = actual;
   if (noCorre) running = null;
   else if (corre) {
@@ -419,7 +432,7 @@ export function cargaPedida(texto: string, actual: Carga): Carga | string {
     const intensidad: Intensidad = / (dur[ao]s?|fuertes?|intens[ao]s?|a tope) /.test(t) ? 'dura' : / (suaves?|liger[ao]s?|tranquil\w+) /.test(t) ? 'suave' : f?.intensidad ?? 'media';
     f = { minutos, intensidad };
   }
-  return { running, fuerza: f };
+  return { ...actual, running, fuerza: f };
 }
 
 function cambiarEntreno(q: Intencion, d: Datos): Respuesta {
@@ -427,12 +440,13 @@ function cambiarEntreno(q: Intencion, d: Datos): Respuesta {
   let dias: Array<{ dia: DayKey; carga: Carga }>;
   if (q.otroDia && / (pasa\w*|mueve\w*|mover|cambia\w*) /.test(q.texto)) {
     const [de, a] = [cargaDe(d.plan, dia), cargaDe(d.plan, q.otroDia)];
-    if (!de.running && !de.fuerza) return { texto: [`${mayus(nombreDia(dia, d.hoy))} no tienes nada que mover.`] };
+    if (!de.running && !de.fuerza && !de.boxeo) return { texto: [`${mayus(nombreDia(dia, d.hoy))} no tienes nada que mover.`] };
     const soloRun = / (corr\w+|carreras?|rodaje|tiradas?|series) /.test(q.texto);
+    const soloBoxeo = / (boxeo|boxing|kickboxing) /.test(q.texto);
     const soloFuerza = !soloRun && / (fuerza|pesas|gimnasio|gym|piernas?) /.test(q.texto);
     dias = [
-      { dia, carga: { running: soloFuerza ? de.running : null, fuerza: soloRun ? de.fuerza : null } },
-      { dia: q.otroDia, carga: { running: (!soloFuerza && de.running) || a.running, fuerza: (!soloRun && de.fuerza) || a.fuerza } },
+      { dia, carga: normalizarCarga({ running: soloFuerza || soloBoxeo ? de.running : null, fuerza: soloRun || soloBoxeo ? de.fuerza : null, boxeo: soloRun || soloFuerza ? de.boxeo : null }) },
+      { dia: q.otroDia, carga: normalizarCarga({ running: (!soloFuerza && !soloBoxeo && de.running) || a.running, fuerza: (!soloRun && !soloBoxeo && de.fuerza) || a.fuerza, boxeo: (!soloRun && !soloFuerza && de.boxeo) || a.boxeo }) },
     ];
   } else {
     if (q.otroDia) return { texto: ['Has nombrado dos días. Dime los cambios de uno en uno.'] };

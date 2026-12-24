@@ -26,6 +26,16 @@ describe('datos básicos', () => {
     expect(diaSemana('2026-12-21')).toBe(0);
     expect(diaSemana('2026-12-27')).toBe(6);
   });
+  it('suma el boxeo por minutos, sin contar dos veces el reposo', () => {
+    const box = (tipo: 'saco' | 'sombra' | 'pies', minutos: number, intensidad: 'suave' | 'media' | 'dura', kcalReloj?: number): Carga => ({ running: null, fuerza: null, boxeo: { tipo, minutos, intensidad, kcalReloj } });
+    const paso = (c: Carga) => calc(perfil(), c).pasos.find((p) => p.clave === 'boxeo')?.kcal;
+    expect(paso(box('saco', 30, 'media'))).toBe(180); // (5,8 − 1) × 75 × 0,5
+    expect(paso(box('saco', 30, 'dura'))).toBe(230);
+    expect(paso(box('sombra', 20, 'media'))).toBe(70);
+    expect(paso(box('saco', 30, 'media', 412))).toBe(410);
+    expect(paso(SIN_CARGA)).toBeUndefined();
+    expect([box('sombra', 20, 'dura'), box('saco', 45, 'media'), box('saco', 60, 'suave'), { ...box('saco', 45, 'dura'), ...correr(18), boxeo: box('saco', 45, 'dura').boxeo }].map(tipoDia)).toEqual(['fuerza', 'suave', 'fuerza', 'duro']);
+  });
   it('clasifica el día, y una distancia larga cuenta como dura', () => {
     expect([SIN_CARGA, fuerza(45), correr(8), correr(8, 'duro'), correr(18)].map(tipoDia)).toEqual(['descanso', 'fuerza', 'suave', 'duro', 'duro']);
   });

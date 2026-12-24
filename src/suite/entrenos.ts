@@ -1,5 +1,5 @@
 /*
- * Plato coordina la suite: junta los entrenos de Dominada, Zancada y Garmin, mira si chocan y les
+ * Plato coordina la suite: junta los entrenos de Dominada, Zancada, Box-E y Garmin, mira si chocan y les
  * devuelve a las dos apps una semana común. Con el plan resultante se pide el menú a Táper (taper.ts).
  * Los cambios se proponen; solo se aplican solos si lo has elegido (plan.entrenosSolos).
  * El contrato está en docs/contrato-suite.md. Funciones puras, sin pantalla ni almacenamiento.
@@ -7,11 +7,12 @@
 import { sumarDias } from '@/plan/ajuste';
 import { cargaDe, esFecha, normalizarCarga, objetivoDe, RANGOS, tipoDia } from '@/plan/calculo';
 import type { Carrera as Tramo, Marca } from '@/plan/senales';
-import type { Carga, Intensidad, Plan, TipoRunning } from '@/plan/tipos';
+import type { Boxeo, Carga, Intensidad, Plan, TipoBoxeo, TipoRunning } from '@/plan/tipos';
 import type { Sobre } from './buzon';
 
 export const DE_DOMINADA = 'dominada.carga.v1';
 export const DE_ZANCADA = 'zancada.carga.v1';
+export const DE_BOXE = 'boxe.carga.v1';
 export const SEMANA = 'plato.semana.v1';
 /** Lo que escribía Plato 0.4. Ninguna app llegó a leerlo: se retira. */
 export const ENERGIA = 'plato.energia.v1';
@@ -19,7 +20,7 @@ export const ENERGIA = 'plato.energia.v1';
 export const ATRAS = 21;
 const ADELANTE = 14;
 
-export type Origen = 'dominada' | 'zancada' | 'garmin';
+export type Origen = 'dominada' | 'zancada' | 'boxe' | 'garmin';
 export interface Entreno {
   fecha: string;
   origen: Origen;
@@ -28,6 +29,8 @@ export interface Entreno {
   running?: { tipo?: TipoRunning; km: number; kcalReloj?: number; /** Tiempo medido, para el ritmo. */ minutos?: number } | null;
   /** `null` = ese día no hay fuerza. */
   fuerza?: { minutos: number; estimado?: boolean; intensidad?: Intensidad } | null;
+  /** Garmin no dice de qué tipo ni con qué intensidad. */
+  boxeo?: Pick<Boxeo, 'minutos' | 'kcalReloj'> & Partial<Boxeo>;
   /** La sesión de fuerza trabaja las piernas. */
   pierna?: 'si' | 'dura';
   /** Hasta dónde llegó cada ejercicio de fuerza. */
@@ -54,12 +57,22 @@ export const minutosDeSeries = (series: number) => Math.min(180, Math.max(10, Ma
 /** Comprueba el sobre de otra app. Lo que no se entiende se ignora. */
 export function leerEntrenos(v: unknown): Entreno[] | null {
   const s = objeto(v);
-  if ((s.esquema !== DE_DOMINADA && s.esquema !== DE_ZANCADA) || !Array.isArray(s.datos)) return null;
+  if (![DE_DOMINADA, DE_ZANCADA, DE_BOXE].includes(s.esquema) || !Array.isArray(s.datos)) return null;
   const out: Entreno[] = [];
   for (const d of s.datos.slice(0, 400).map(objeto)) {
     if (!esFecha(d.fecha) || (d.estado !== 'realizada' && d.estado !== 'planificada')) continue;
     const base = { fecha: d.fecha, hecho: d.estado === 'realizada' };
-    if (s.esquema === DE_DOMINADA && d.tipo === 'descanso') {
+    if (s.esquema === DE_BOXE) {
+      const minutos = Math.round(positivo(d.minutos, RANGOS.minutos[1]));
+      const kcal = Math.round(positivo(d.kcalReloj, 10000));
+      if (!minutos || !['sombra', 'pies', 'saco', 'mixta'].includes(d.tipo)) continue;
+      out.push({ ...base, origen: 'boxe', boxeo: {
+        // Una sesión mixta se cuenta como la que menos gasta.
+        tipo: d.tipo === 'mixta' ? 'sombra' : d.tipo as TipoBoxeo, minutos,
+        intensidad: ['suave', 'media', 'dura'].includes(d.intensidad) ? d.intensidad as Intensidad : 'media',
+        ...(kcal ? { kcalReloj: kcal } : {}),
+      } });
+    } else if (s.esquema === DE_DOMINADA && d.tipo === 'descanso') {
       out.push({ ...base, origen: 'dominada', fuerza: null });
     } else if (s.esquema === DE_DOMINADA) {
       const series = positivo(d.seriesEfectivas, 100);
@@ -103,7 +116,7 @@ export function avance(entrenos: readonly Entreno[]): { marcas: Marca[]; carrera
 }
 
 export const claveDe = (e: Entreno) =>
-  [e.fecha, e.origen, e.hecho ? 'h' : 'p', e.running === null ? 'no' : e.running ? `${e.running.tipo}/${e.running.km}/${e.running.kcalReloj ?? 0}` : '', e.fuerza === null ? 'no' : e.fuerza ? `${e.fuerza.minutos}/${e.fuerza.intensidad ?? ''}` : ''].join('|');
+  [e.fecha, e.origen, e.hecho ? 'h' : 'p', e.running === null ? 'no' : e.running ? `${e.running.tipo}/${e.running.km}/${e.running.kcalReloj ?? 0}` : '', e.fuerza === null ? 'no' : e.fuerza ? `${e.fuerza.minutos}/${e.fuerza.intensidad ?? ''}` : '', ...(e.boxeo ? [`${e.boxeo.tipo}/${e.boxeo.minutos}/${e.boxeo.intensidad}/${e.boxeo.kcalReloj ?? 0}`] : [])].join('|');
 
 /** Día y app de una clave. */
 const grupoDe = (clave: string) => clave.split('|', 2).join('|');
@@ -119,10 +132,18 @@ function verAvisos(vistos: readonly string[], claves: readonly string[]): string
 const DUREZA: TipoRunning[] = ['suave', 'larga', 'duro'];
 
 /** Junta los entrenos de una misma app y día: dos carreras suman. */
-function juntar(es: Entreno[]): Pick<Entreno, 'running' | 'fuerza'> {
+function juntar(es: Entreno[]): Pick<Entreno, 'running' | 'fuerza' | 'boxeo'> {
   const runs = es.flatMap((e) => (e.running ? [e.running] : []));
   const fuerzas = es.flatMap((e) => (e.fuerza ? [e.fuerza] : []));
-  const out: Pick<Entreno, 'running' | 'fuerza'> = {};
+  const box = es.flatMap((e) => (e.boxeo ? [e.boxeo] : []));
+  const out: Pick<Entreno, 'running' | 'fuerza' | 'boxeo'> = {};
+  if (box.length) {
+    // Manda el tipo al que se dedica más tiempo.
+    const tipo = [...box].sort((a, b) => b.minutos - a.minutos).find((b) => b.tipo)?.tipo;
+    const intensidad = (['dura', 'media', 'suave'] as const).find((i) => box.some((b) => b.intensidad === i));
+    const kcal = box.every((b) => b.kcalReloj) ? box.reduce((s, b) => s + b.kcalReloj!, 0) : 0;
+    out.boxeo = { minutos: Math.min(RANGOS.minutos[1], box.reduce((s, b) => s + b.minutos, 0)), ...(tipo ? { tipo } : {}), ...(intensidad ? { intensidad } : {}), ...(kcal ? { kcalReloj: kcal } : {}) };
+  }
   if (runs.length) {
     const tipos = runs.flatMap((r) => (r.tipo ? [r.tipo] : []));
     // El gasto del reloj sustituye a los km, así que solo vale si lo traen todas.
@@ -169,11 +190,11 @@ export function proponer(plan: Pick<Plan, 'semana' | 'dias' | 'entrenosVistos'>,
     const despues: Carga = { ...antes };
     const origenes: Origen[] = [];
     // Garmin va al final: si trae el mismo entreno, manda lo medido por el reloj.
-    for (const origen of ['dominada', 'zancada', 'garmin'] as const) {
+    for (const origen of ['dominada', 'zancada', 'boxe', 'garmin'] as const) {
       const suyos = todos.filter((e) => e.origen === origen);
       if (!suyos.length) continue;
       const hechos = suyos.filter((e) => e.hecho);
-      const { running, fuerza } = juntar(hechos.length ? hechos : suyos);
+      const { running, fuerza, boxeo } = juntar(hechos.length ? hechos : suyos);
       const previo: Carga = { ...despues };
       if (running === null) despues.running = null;
       else if (running) {
@@ -188,6 +209,10 @@ export function proponer(plan: Pick<Plan, 'semana' | 'dias' | 'entrenosVistos'>,
       else if (fuerza) {
         const f = despues.fuerza;
         despues.fuerza = { minutos: fuerza.estimado && f ? f.minutos : fuerza.minutos, intensidad: fuerza.intensidad ?? f?.intensidad ?? 'media' };
+      }
+      if (boxeo) {
+        const b = despues.boxeo;
+        despues.boxeo = { tipo: boxeo.tipo ?? b?.tipo ?? 'sombra', minutos: boxeo.minutos, intensidad: boxeo.intensidad ?? b?.intensidad ?? 'media', ...(boxeo.kcalReloj ? { kcalReloj: boxeo.kcalReloj } : {}) };
       }
       if (!iguales(previo, despues)) origenes.push(origen);
     }
@@ -252,6 +277,7 @@ const COLUMNAS = {
   tiempo: ['time', 'tiempo', 'moving time', 'tiempo en movimiento', 'elapsed time', 'tiempo transcurrido'],
 };
 const CORRER = /\brunning\b|\brun\b|carrera|correr/;
+const BOXEO = /\b(kick)?box(ing|eo)\b/;
 const FUERZA = /strength|fuerza|calisthenics|calistenia/;
 
 /** «8.02» y «8,02» son 8,02; «1,234.5» es 1234,5. */
@@ -273,7 +299,7 @@ export interface Garmin {
   entrenos: Entreno[];
   /** Actividades de otros deportes, que Plato no calcula. */
   otros: number;
-  /** Filas de running o fuerza a las que les falta algo. */
+  /** Filas de running, fuerza o boxeo a las que les falta algo. */
   dudosas: number;
 }
 
@@ -289,13 +315,14 @@ export function leerGarmin(texto: string): Garmin | null {
     const de = (k: keyof typeof COLUMNAS) => f[col[k]] ?? '';
     const tipo = llano(de('tipo'));
     const corre = CORRER.test(tipo);
-    if (!corre && !FUERZA.test(tipo)) { out.otros++; continue; }
+    const boxea = BOXEO.test(tipo);
+    if (!corre && !boxea && !FUERZA.test(tipo)) { out.otros++; continue; }
     const fecha = de('fecha').slice(0, 10);
     const km = uno(Math.min(numero(de('distancia')), RANGOS.km[1]));
     const kcal = Math.min(entero(de('kcal')), 10000);
     const min = Math.min(minutos(de('tiempo')), RANGOS.minutos[1]);
     if (!esFecha(fecha) || (corre ? !km && !kcal : !min)) { out.dudosas++; continue; }
-    out.entrenos.push({ fecha, origen: 'garmin', hecho: true, ...(corre ? { running: { km, ...(kcal ? { kcalReloj: kcal } : {}) } } : { fuerza: { minutos: min } }) });
+    out.entrenos.push({ fecha, origen: 'garmin', hecho: true, ...(corre ? { running: { km, ...(kcal ? { kcalReloj: kcal } : {}) } } : boxea ? { boxeo: { minutos: min, ...(kcal ? { kcalReloj: kcal } : {}) } } : { fuerza: { minutos: min } }) });
   }
   return out;
 }

@@ -39,24 +39,23 @@ export default function DatosPage() {
   );
 }
 
+const APPS = [['dominada', 'Dominada'], ['zancada', 'Zancada'], ['boxe', 'Box-E']] as const;
 /** Lo entrenado en siete días. Lo que llega de las apps manda; si no hay apps, la semana puesta a mano. */
 function entrenado(plan: Plan, hechos: readonly Entreno[], dias: DayKey[]) {
-  const conApps = hechos.length > 0;
-  const t = { km: 0, carreras: 0, fuerza: 0, minutos: 0 };
+  const t = { km: 0, carreras: 0, fuerza: 0, minutos: 0, boxeo: 0, minutosBoxeo: 0 };
+  // Por deporte: que llegue boxeo de Box-E no borra las carreras que solo están en la semana puesta a mano.
+  const llega = { running: hechos.some((e) => e.running), fuerza: hechos.some((e) => e.fuerza), boxeo: hechos.some((e) => e.boxeo) };
   for (const d of dias) {
     const suyos = hechos.filter((e) => e.fecha === d);
-    if (suyos.length) {
-      for (const e of suyos) {
-        if (e.running) { t.km += e.running.km; t.carreras++; }
-        if (e.fuerza) { t.minutos += e.fuerza.minutos; t.fuerza++; }
-      }
-    } else if (!conApps || plan.dias[d]) {
-      const c = cargaDe(plan, d);
-      if (c.running) { t.km += c.running.km; t.carreras++; }
-      if (c.fuerza) { t.minutos += c.fuerza.minutos; t.fuerza++; }
+    const c = cargaDe(plan, d);
+    const aMano = (k: keyof typeof llega) => !llega[k] || (!suyos.length && !!plan.dias[d]);
+    for (const e of [...suyos, { running: aMano('running') ? c.running : null, fuerza: aMano('fuerza') ? c.fuerza : null, boxeo: aMano('boxeo') ? c.boxeo : undefined }]) {
+      if (e.running) { t.km += e.running.km; t.carreras++; }
+      if (e.fuerza) { t.minutos += e.fuerza.minutos; t.fuerza++; }
+      if (e.boxeo) { t.minutosBoxeo += e.boxeo.minutos; t.boxeo++; }
     }
   }
-  return { ...t, conApps };
+  return { ...t, apps: APPS.filter(([o]) => hechos.some((e) => e.origen === o)).map(([, n]) => n) };
 }
 
 function Deporte({ hoy }: { hoy: DayKey }) {
@@ -70,8 +69,9 @@ function Deporte({ hoy }: { hoy: DayKey }) {
       <dl className="grid grid-cols-2 gap-3" data-testid="deporte">
         <Dato nombre="Corriendo" valor={`${num(t.km)} km`} detalle={`${t.carreras} ${t.carreras === 1 ? 'carrera' : 'carreras'}`} />
         <Dato nombre="Fuerza" valor={`${t.fuerza} ${t.fuerza === 1 ? 'sesión' : 'sesiones'}`} detalle={`${t.minutos} min`} />
+        {t.boxeo > 0 && <Dato nombre="Boxeo" valor={`${t.boxeo} ${t.boxeo === 1 ? 'sesión' : 'sesiones'}`} detalle={`${t.minutosBoxeo} min`} />}
       </dl>
-      <p className="mt-3 text-sm text-muted-foreground">{t.conApps ? 'Lo recibo de Dominada y Zancada.' : 'Sale de la semana que pusiste. Con Dominada, Zancada o Garmin tendré lo que haces de verdad.'}</p>
+      <p className="mt-3 text-sm text-muted-foreground">{t.apps.length ? `Lo recibo de ${t.apps.join(', ').replace(/, ([^,]*)$/, ' y $1')}. El resto sale de la semana que pusiste.` : 'Sale de la semana que pusiste. Con Dominada, Zancada, Box-E o Garmin tendré lo que haces de verdad.'}</p>
       <Enlace href="/entrenos">Ver mis entrenos</Enlace>
     </Tarjeta>
   );

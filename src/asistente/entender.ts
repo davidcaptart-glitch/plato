@@ -159,6 +159,7 @@ export const CONDUCTA = / (atracon(es)?|anorexi\w*|bulimi\w*|trastorno|purg\w*|v
 const PREGUNTA = /^ (y |oye |hola |a ver |dime |plato )*(que|cual|cuales|cuant[oa]s?|como|cuando|por ?que|donde|quien|a cuant[oa]s?|de cuant[oa]s?|en que|tengo que|debo|deberia|puedo|me toca|toca|llevo|voy (bien|mal)) /;
 const CORRER = / (corr(o|er|i|ido|emos|iendo|ere|io)|carreras?|rodaje|rodar|trot(e|ar|o)|tiradas?|series|km|kms|kilometros?|\d+k|footing|running|run|fartlek|intervalos|maraton) /;
 const FUERZA = / (fuerza|pesas|gimnasio|gym|dominadas|sentadillas|piernas?|torso|pecho y|crossfit|calistenia|musculacion|sesion de) /;
+const BOXEO = / (boxe(o|ar|ado|amos|e)|boxing|kickboxing) /;
 const DESCANSO = / (descans(o|ar|are|amos)|no (voy a |puedo |pienso )?(entren\w+|hacer nada|hago nada)|dia libre|dia off) /;
 const ENTRENO = / (entren\w*|ejercicio|deporte|sesion) /;
 const COMIDO = / (he|hemos|me he|nos hemos|acabo de|yo) (\w+ )?(comido|desayunado|cenado|merendado|almorzado|tomado|picado|bebido|zampado|zampar(me)?|picar|beber(me)?|comerme|comer|cenar|desayunar|merendar|tomarme|tomar|echado)( |$)| (comi|desayune|cene|merende|almorce|tome|me comi|pique) /;
@@ -212,7 +213,7 @@ export function entender(original: string, hoy: DayKey, conoce: (frase: string) 
 
   const correr = CORRER.test(t);
   const fuerza = FUERZA.test(t);
-  const entreno = correr || fuerza || DESCANSO.test(t) || ENTRENO.test(t);
+  const entreno = correr || fuerza || BOXEO.test(t) || DESCANSO.test(t) || ENTRENO.test(t);
   const comio = COMIDO.test(t);
   const apunta = APUNTA.test(t);
   const dias = diasEn(t, hoy, false).length > 0;

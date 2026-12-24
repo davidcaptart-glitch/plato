@@ -104,6 +104,11 @@ describe('cambiar un entreno', () => {
   it('mueve de un día a otro', () => {
     expect(ds('pasa la tirada del domingo al sábado')).toEqual([{ dia: '2026-12-27', carga: SIN_CARGA }, { dia: '2026-12-26', carga: { running: { tipo: 'larga', km: 14 }, fuerza: null } }]);
   });
+  it('entiende el boxeo', () => {
+    expect(ds('mañana 30 minutos de boxeo en el saco')).toEqual([{ dia: '2026-12-24', carga: { ...SIN_CARGA, boxeo: { tipo: 'saco', minutos: 30, intensidad: 'media' } } }]);
+    expect(todo('mañana voy a boxear')).toContain('¿Cuántos minutos?');
+    expect(cargaPedida(' no boxeo ', { ...SIN_CARGA, boxeo: { tipo: 'saco', minutos: 30, intensidad: 'media' } })).toEqual(SIN_CARGA);
+  });
   it('pregunta lo que falta en vez de inventarlo', () => {
     expect(ds('mañana voy a correr')).toBeNull();
     expect(todo('mañana voy a correr')).toContain('¿Cuántos kilómetros?');

@@ -13,7 +13,8 @@ const TIPOS = { '.html': 'text/html', '.json': 'application/json', '.jpg': 'imag
 const TAPER = process.env.TAPER_DIR ?? '../Taper';
 const DOMINADA = process.env.DOMINADA_DIR ?? '../Dominada';
 const ZANCADA = process.env.ZANCADA_DIR ?? '../Zancada';
-const APPS = { '/plato/': 'dist', '/taper/': TAPER, '/dominada/': DOMINADA, '/zancada/': ZANCADA };
+const BOXE = process.env.BOXE_DIR ?? '../Box-E';
+const APPS = { '/plato/': 'dist', '/taper/': TAPER, '/dominada/': DOMINADA, '/zancada/': ZANCADA, '/Box-E/': BOXE };
 const servidor = createServer((req, res) => {
   const ruta = new URL(req.url, 'http://x').pathname;
   try {
@@ -989,6 +990,63 @@ if (process.env.PLATO_URL || [DOMINADA, ZANCADA].every((d) => existsSync(path.jo
   await p.getByLabel('Archivo de entrenos').setInputFiles(`${CAPTURAS}/zancada.json`);
   await p.getByText(/Leídos \d+ entrenos/).waitFor();
   assert.deepEqual(errores.filter((e) => !/Failed to load resource/.test(e)), []);
+};
+
+// Box-E: un entreno terminado llega a Plato, se acepta y suma una sola vez. De vuelta, Box-E avisa de la carrera.
+if (process.env.PLATO_URL || existsSync(path.join(BOXE, 'js/datos/suite.js'))) pruebas['con Box-E: el boxeo cuenta y vuelve un consejo'] = async () => {
+  const { ctx, p, errores } = await abrir({ serviceWorkers: 'block' });
+  await configurar(p);
+  await cargaHoy(p, 'Nada');
+  const antes = await kcal(p);
+  const volver = async (x) => { await x.bringToFront(); await x.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await x.waitForTimeout(500); };
+  const b = await ctx.newPage();
+  b.on('pageerror', (e) => errores.push(`Box-E: ${e}`));
+  await b.goto(new URL('../Box-E/', BASE).href);
+  // Sin alta ni esperas: se guarda la configuración y una sesión de saco ya terminada, con sus propias funciones.
+  await b.evaluate(async () => {
+    const [DB, E, { hoyISO }] = await Promise.all(['db', 'estado', 'fechas'].map((m) => import(new URL(`js/datos/${m}.js`, location.href).href)));
+    await DB.guardar('estado', E.estadoInicial());
+    await DB.guardarSesion({ id: 's1', version: 1, fecha: hoyISO(), inicio: new Date().toISOString(), disciplina: 'saco', plan: 'libre', nombre: 'Saco', previstos: 5, asaltos: [1, 2, 3, 4, 5].map((n) => ({ n, segundos: 180, completo: true })), segundosTrabajo: 900, segundosTotales: 1800, sensacion: 'duro', molestias: true });
+  });
+  await b.reload();
+  await b.getByText('¿Qué entrenamos?').waitFor();
+  await b.waitForTimeout(400);
+
+  await volver(p);
+  await ir(p, '/');
+  await p.getByRole('link', { name: 'Entrenos por revisar' }).click();
+  await p.getByText('30 min de boxeo (saco), intensidad dura').waitFor();
+  await p.getByText('Recibo tus entrenos de Box-E.', { exact: false }).waitFor();
+  await foto(p, '45-boxeo');
+  await p.getByRole('button', { name: 'Usar: Hoy' }).click();
+  await p.getByText('Nada por revisar').waitFor();
+  await ir(p, '/plan');
+  const con = await kcal(p);
+  assert.ok(con > antes + 150 && con < antes + 350, `el boxeo suma lo justo: ${antes} → ${con}`);
+  await volver(b);
+  await volver(p);
+  assert.equal(await kcal(p), con, 'no se cuenta dos veces');
+  await ir(p, '/datos');
+  assert.match(await p.getByTestId('deporte').innerText(), /Boxeo\s+1 sesión\s+30 min/);
+  await ir(p, '/plan');
+  await p.getByText('30 min de saco, intensidad dura', { exact: false }).waitFor();
+
+  // A mano también, y ese mismo día ya hay carrera dura: Box-E lo dice.
+  await cargaHoy(p, 'Duro o series', '10');
+  await foto(p, '46-plan-boxeo');
+  await volver(b);
+  await b.getByText('Hoy tienes carrera dura', { exact: false }).waitFor();
+  await foto(b, '47-boxe');
+  await sinDesborde(b, 'Hoy de Box-E');
+
+  await b.evaluate(() => { location.hash = 'ajustes'; });
+  const [archivo] = await Promise.all([b.waitForEvent('download'), boton(b, 'Descargar entrenos para Plato').click()]);
+  await archivo.saveAs(`${CAPTURAS}/boxe.json`);
+  assert.doesNotMatch(readFileSync(`${CAPTURAS}/boxe.json`, 'utf8'), /molestias|sensacion/);
+  await ir(p, '/entrenos');
+  await p.getByLabel('Archivo de entrenos').setInputFiles(`${CAPTURAS}/boxe.json`);
+  await p.getByText(/Leídos? \d+ entreno/).waitFor();
+  assert.deepEqual(errores, []);
 };
 
 // La web de presentación: se ve bien, lleva a la app y el service worker no la confunde con ella.

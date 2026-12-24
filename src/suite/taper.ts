@@ -118,7 +118,9 @@ export function crearOrden(
     const o = objetivoDe(plan, perfil, fecha, pesajes);
     const taper = perfil.diasTaper.includes(diaSemana(fecha));
     const carga = cargaDe(plan, fecha);
-    const notas = [NOTA[o.tipo], carga.running && carga.fuerza ? 'Doble sesión: running y fuerza' : null];
+    const sesiones = [carga.running && 'running', carga.fuerza && 'fuerza', carga.boxeo && 'boxeo'].filter(Boolean);
+    const soloBoxeo = carga.boxeo && sesiones.length === 1;
+    const notas = [soloBoxeo ? 'Día de boxeo: nada pesado antes de entrenar' : NOTA[o.tipo], sesiones.length > 1 ? `Varias sesiones: ${sesiones.join(' y ')}` : null];
     return {
       fecha, tipo: o.tipo, kcal: o.kcal, proteina_g: o.proteina, hidratos_g: o.hidratos, grasa_g: o.grasa,
       comidas: PRINCIPALES.map((m) => comidaOrden(o, m, taper && m === 'comida', semana)),

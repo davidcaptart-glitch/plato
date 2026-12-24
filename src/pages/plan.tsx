@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import { cargaDe, type Paso } from '@/plan/calculo';
 
 const NOMBRE_PASO: Record<Paso['clave'], string> = {
-  base: 'Gasto base', running: 'Running', fuerza: 'Fuerza', objetivo: 'Tu objetivo', ajuste: 'Ajuste por tu peso', minimo: 'Mínimo seguro',
+  base: 'Gasto base', running: 'Running', fuerza: 'Fuerza', boxeo: 'Boxeo', objetivo: 'Tu objetivo', ajuste: 'Ajuste por tu peso', minimo: 'Mínimo seguro',
 };
 const fechaLarga = (d: DayKey) => {
   const s = dayNoon(d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });

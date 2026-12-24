@@ -2,13 +2,13 @@ import { useEffect, useMemo } from 'react';
 import { peekLive, setLive, useLive } from '@/lib/liveStore';
 import type { Carga, Plan } from '@/plan/tipos';
 import { dejarEnBuzon, leerBuzon, vaciarBuzon, type Sobre } from '@/suite/buzon';
-import { avance, choques, crearSemana, DE_DOMINADA, DE_ZANCADA, ENERGIA, fijarDia, leerEntrenos, proponer, responder, SEMANA, type Choque, type Entreno, type Origen, type Propuesta } from '@/suite/entrenos';
+import { avance, choques, crearSemana, DE_BOXE, DE_DOMINADA, DE_ZANCADA, ENERGIA, fijarDia, leerEntrenos, proponer, responder, SEMANA, type Choque, type Entreno, type Origen, type Propuesta } from '@/suite/entrenos';
 import { useWeights } from './data';
 import { cambiarPlan, useHoy, usePlan } from './plan';
 
 const CLAVE = 'suite:entrenos';
 const leer = async (): Promise<Entreno[]> =>
-  (await Promise.all([DE_DOMINADA, DE_ZANCADA].map(leerBuzon))).flatMap((s) => leerEntrenos(s) ?? []);
+  (await Promise.all([DE_DOMINADA, DE_ZANCADA, DE_BOXE].map(leerBuzon))).flatMap((s) => leerEntrenos(s) ?? []);
 
 /** Guarda en el buzón de este móvil el archivo de otra app. */
 export async function recibirSobre(sobre: Sobre<unknown>) {
